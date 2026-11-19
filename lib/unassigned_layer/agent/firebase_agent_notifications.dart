@@ -6,8 +6,9 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 
 class FirebaseAgentNotifications implements AgentNotifications {
-  FirebaseAgentNotifications({FirebaseOptions? options})
-    : _options =
+  FirebaseAgentNotifications({FirebaseOptions? options, bool enabled = true})
+    : _enabled = enabled,
+      _options =
           options ??
           const FirebaseOptions(
             apiKey: String.fromEnvironment('FIREBASE_API_KEY'),
@@ -20,6 +21,7 @@ class FirebaseAgentNotifications implements AgentNotifications {
           );
 
   final FirebaseOptions _options;
+  final bool _enabled;
   final _opened = StreamController<String>.broadcast();
   final _tokens = StreamController<String>.broadcast();
   StreamSubscription<RemoteMessage>? _openedSubscription;
@@ -29,6 +31,7 @@ class FirebaseAgentNotifications implements AgentNotifications {
 
   @override
   bool get isConfigured =>
+      _enabled &&
       _options.projectId.isNotEmpty &&
       (kIsWeb ||
           defaultTargetPlatform == TargetPlatform.iOS ||

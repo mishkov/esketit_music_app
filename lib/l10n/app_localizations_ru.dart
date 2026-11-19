@@ -165,6 +165,52 @@ class AppLocalizationsRu extends AppLocalizations {
   String get settingsTitle => 'Настройки';
 
   @override
+  String get connectToServerTitle => 'Подключение к серверу';
+
+  @override
+  String get connectToServerInstructions =>
+      'Введите HTTPS-адрес своего сервера Esketit Music, чтобы открыть его музыкальную библиотеку.';
+
+  @override
+  String get serverRepositoryDescription =>
+      'Разместите свою музыкальную библиотеку на собственном сервере Esketit Music.';
+
+  @override
+  String get serverRepositoryButton => 'Сервер на GitHub';
+
+  @override
+  String get serverRepositoryOpenFailed =>
+      'Не удалось открыть GitHub. Попробуйте снова.';
+
+  @override
+  String get serverAddressLabel => 'Адрес сервера';
+
+  @override
+  String get serverAddressHint => 'https://music.example.com';
+
+  @override
+  String get connectToServerButton => 'Подключиться';
+
+  @override
+  String get serverConnecting => 'Подключение…';
+
+  @override
+  String get serverInvalidAddress =>
+      'Введите действительный HTTPS-адрес сервера.';
+
+  @override
+  String get serverUnavailable =>
+      'Не удалось подключиться к серверу Esketit Music по этому адресу. Проверьте адрес и попробуйте снова.';
+
+  @override
+  String get serverSavingFailed =>
+      'Не удалось сохранить адрес сервера. Попробуйте снова.';
+
+  @override
+  String get serverStartupFailed =>
+      'Не удалось открыть приложение для этого сервера. Попробуйте снова.';
+
+  @override
   String get settingsLanguageLabel => 'Язык';
 
   @override

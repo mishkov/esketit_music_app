@@ -4,13 +4,35 @@ final class BaseUriConfiguration {
 
   const BaseUriConfiguration._();
 
-  static Uri fromEnvironment() {
-    final configuredBaseUrl = const String.fromEnvironment(
+  static const hasEnvironmentOverride = bool.hasEnvironment(
+    baseUrlEnvironmentKey,
+  );
+
+  static Uri fromEnvironment() => parse(
+    const String.fromEnvironment(
       baseUrlEnvironmentKey,
       defaultValue: defaultBaseUrl,
-    );
+    ),
+  );
 
-    return parse(configuredBaseUrl);
+  static Uri parseServerAddress(String input) {
+    final address = input.trim();
+    final uri = Uri.tryParse(
+      address.contains('://') ? address : 'https://$address',
+    );
+    if (uri == null ||
+        uri.scheme != 'https' ||
+        uri.host.isEmpty ||
+        uri.authority.contains('@') ||
+        uri.hasQuery ||
+        uri.hasFragment ||
+        uri.port < 1 ||
+        uri.port > 65535 ||
+        RegExp(r'[\s\\]').hasMatch(address)) {
+      throw const FormatException('Expected an HTTPS server address');
+    }
+
+    return _withApiSuffix(uri.normalizePath());
   }
 
   static Uri parse(String configuredBaseUrl) {

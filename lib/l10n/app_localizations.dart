@@ -392,6 +392,84 @@ abstract class AppLocalizations {
   /// **'Settings'**
   String get settingsTitle;
 
+  /// No description provided for @connectToServerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to server'**
+  String get connectToServerTitle;
+
+  /// No description provided for @connectToServerInstructions.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the HTTPS address of your Esketit Music server to open its music library.'**
+  String get connectToServerInstructions;
+
+  /// No description provided for @serverRepositoryDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Host your own music library with Esketit Music Server.'**
+  String get serverRepositoryDescription;
+
+  /// No description provided for @serverRepositoryButton.
+  ///
+  /// In en, this message translates to:
+  /// **'View server on GitHub'**
+  String get serverRepositoryButton;
+
+  /// No description provided for @serverRepositoryOpenFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t open GitHub. Try again.'**
+  String get serverRepositoryOpenFailed;
+
+  /// No description provided for @serverAddressLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Server address'**
+  String get serverAddressLabel;
+
+  /// No description provided for @serverAddressHint.
+  ///
+  /// In en, this message translates to:
+  /// **'https://music.example.com'**
+  String get serverAddressHint;
+
+  /// No description provided for @connectToServerButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect'**
+  String get connectToServerButton;
+
+  /// No description provided for @serverConnecting.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting…'**
+  String get serverConnecting;
+
+  /// No description provided for @serverInvalidAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid HTTPS server address.'**
+  String get serverInvalidAddress;
+
+  /// No description provided for @serverUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t connect to an Esketit Music server at this address. Check the address and try again.'**
+  String get serverUnavailable;
+
+  /// No description provided for @serverSavingFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t save this server. Try again.'**
+  String get serverSavingFailed;
+
+  /// No description provided for @serverStartupFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t open the app for this server. Try again.'**
+  String get serverStartupFailed;
+
   /// No description provided for @settingsLanguageLabel.
   ///
   /// In en, this message translates to:

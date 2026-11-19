@@ -9,8 +9,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 class FlutterSecureAuthSessionStorage implements AuthSessionStorage {
-  FlutterSecureAuthSessionStorage({FlutterSecureStorage? secureStorage})
-    : _secureStorage = secureStorage ?? const FlutterSecureStorage();
+  FlutterSecureAuthSessionStorage({
+    FlutterSecureStorage? secureStorage,
+    String? serverIdentifier,
+  }) : _secureStorage = secureStorage ?? const FlutterSecureStorage(),
+       _serverIdentifier = serverIdentifier;
 
   static const _legacySessionKey = 'auth_session_v1';
   static const _backgroundSessionKey = 'auth_session_v2';
@@ -20,10 +23,17 @@ class FlutterSecureAuthSessionStorage implements AuthSessionStorage {
 
   bool get _usesIosKeychain =>
       !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
-  String get _sessionKey =>
-      _usesIosKeychain ? _backgroundSessionKey : _legacySessionKey;
+  bool get _usesLegacyFallback => _usesIosKeychain && _serverIdentifier == null;
+
+  String get _sessionKey {
+    final key = _usesIosKeychain ? _backgroundSessionKey : _legacySessionKey;
+    final serverIdentifier = _serverIdentifier;
+
+    return serverIdentifier == null ? key : '$key.$serverIdentifier';
+  }
 
   final FlutterSecureStorage _secureStorage;
+  final String? _serverIdentifier;
 
   @override
   Future<AuthSession?> read() => _perform('storage.read', () async {
@@ -44,6 +54,7 @@ class FlutterSecureAuthSessionStorage implements AuthSessionStorage {
           },
         );
       }
+      if (!_usesLegacyFallback) return null;
       rawSession = await _secureStorage.read(key: _legacySessionKey);
       if (rawSession != null) {
         final session = _parseSession(rawSession);
@@ -89,33 +100,37 @@ class FlutterSecureAuthSessionStorage implements AuthSessionStorage {
   }
 
   @override
-  Future<void> write(
-    AuthSession session,
-  ) => _perform('storage.write', () async {
-    await _secureStorage.write(
-      key: _sessionKey,
-      iOptions: _iosOptions,
-      value: jsonEncode({
-        'user': {
-          'id': session.user.id,
-          'email': session.user.email,
-          'role': session.user.role.name,
-          'createdAt': session.user.createdAt.toIso8601String(),
-        },
-        'accessToken': session.accessToken,
-        'accessTokenExpiresAt': session.accessTokenExpiresAt.toIso8601String(),
-        'refreshToken': session.refreshToken,
-        'refreshTokenExpiresAt': session.refreshTokenExpiresAt
-            .toIso8601String(),
-      }),
-    );
-    if (_usesIosKeychain) await _secureStorage.delete(key: _legacySessionKey);
-  });
+  Future<void> write(AuthSession session) =>
+      _perform('storage.write', () async {
+        await _secureStorage.write(
+          key: _sessionKey,
+          iOptions: _iosOptions,
+          value: jsonEncode({
+            'user': {
+              'id': session.user.id,
+              'email': session.user.email,
+              'role': session.user.role.name,
+              'createdAt': session.user.createdAt.toIso8601String(),
+            },
+            'accessToken': session.accessToken,
+            'accessTokenExpiresAt': session.accessTokenExpiresAt
+                .toIso8601String(),
+            'refreshToken': session.refreshToken,
+            'refreshTokenExpiresAt': session.refreshTokenExpiresAt
+                .toIso8601String(),
+          }),
+        );
+        if (_usesLegacyFallback) {
+          await _secureStorage.delete(key: _legacySessionKey);
+        }
+      });
 
   @override
   Future<void> clear() => _perform('storage.clear', () async {
     // Remove the fallback first so a partial clear cannot restore the old login.
-    if (_usesIosKeychain) await _secureStorage.delete(key: _legacySessionKey);
+    if (_usesLegacyFallback) {
+      await _secureStorage.delete(key: _legacySessionKey);
+    }
     await _secureStorage.delete(key: _sessionKey, iOptions: _iosOptions);
   });
 

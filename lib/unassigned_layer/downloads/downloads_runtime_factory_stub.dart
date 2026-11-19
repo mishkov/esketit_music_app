@@ -3,4 +3,5 @@ import 'package:esketit_music_app/unassigned_layer/downloads/downloads_runtime.d
 
 Future<DownloadsRuntime?> createDownloadsRuntime({
   required ErrorReporter errorReporter,
+  String? serverIdentifier,
 }) async => null;

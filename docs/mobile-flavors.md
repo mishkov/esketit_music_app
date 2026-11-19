@@ -116,13 +116,16 @@ through TestFlight or the App Store.
 
 ## Shared services
 
-The flavor currently changes only the installed app identity, display name,
-and icon. It does not select a separate environment:
+The flavor changes the installed app identity, display name, and icon.
 
-- `BASE_URL` keeps the existing default and can still be overridden with the
-  existing Dart define.
+- On iOS, builds without an explicit `BASE_URL` prompt for an HTTPS server
+  address on first launch. Users can change the address in Settings. Existing
+  production installs confirm the address once and retain their local library
+  and session when they select the original server.
+- An explicit `BASE_URL` still selects the server at build time for development.
+- Android continues to use the configured build-time URL or the existing default.
 - Both flavors use the current Sentry DSN.
-- Both flavors send analytics to the current backend.
+- Analytics go to the active Esketit server.
 
 Because the bundle/application identifiers differ, iOS and Android keep each
 flavor's local preferences, secure storage, databases, downloads, permissions,

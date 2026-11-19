@@ -10,6 +10,7 @@ import 'package:esketit_music_app/errors/error_reporter/category.dart';
 import 'package:esketit_music_app/errors/error_reporter/error_reporter.dart';
 import 'package:esketit_music_app/l10n/app_localizations_build_context_extension.dart';
 import 'package:esketit_music_app/ui/catalog/catalog_screen_helpers.dart';
+import 'package:esketit_music_app/ui/settings/ios_server_app.dart';
 import 'package:esketit_music_app/ui/shared/screen_skeleton.dart';
 import 'package:esketit_music_app/ui/tracks/author_picker_sheet.dart';
 import 'package:esketit_music_app/ui/tracks/show_add_to_playlists_sheet.dart';
@@ -123,9 +124,11 @@ class TrackScreen extends StatelessWidget {
       ),
     );
 
-    await Clipboard.setData(
-      ClipboardData(text: shareableTrackUri(track.id).toString()),
-    );
+    final server = context.read<ConnectedServer?>();
+    final uri =
+        server?.shareUri(trackRoutePath(track.id)) ??
+        shareableTrackUri(track.id);
+    await Clipboard.setData(ClipboardData(text: uri.toString()));
     if (!context.mounted) {
       return;
     }

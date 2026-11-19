@@ -1,66 +1,72 @@
 import 'dart:async';
-import 'package:esketit_music_app/esketit_rest_api/agent/esketit_rest_api_agent_repository.dart';
-import 'package:esketit_music_app/unassigned_layer/agent/firebase_agent_notifications.dart';
-import 'package:esketit_music_app/use_case/agent/bloc/agent_inbox_bloc.dart';
-import 'package:esketit_music_app/use_case/agent/bloc/agent_conversation_bloc.dart';
-import 'package:esketit_music_app/ui/agent/agent_session_host.dart';
 
-import 'package:esketit_music_app/errors/error_reporter/app_errors_bloc_observer.dart';
-import 'package:esketit_music_app/errors/error_reporter/app_error.dart';
-import 'package:esketit_music_app/errors/error_reporter/encrypter_stub.dart';
-import 'package:esketit_music_app/errors/error_reporter/error_reporter.dart';
-import 'package:esketit_music_app/errors/error_reporter/error_reporter_console_logger_proxy.dart';
-import 'package:esketit_music_app/errors/error_reporter/sentry_error_reporter.dart';
-import 'package:esketit_music_app/esketit_rest_api/analytics/server_analytics_collector.dart';
-import 'package:esketit_music_app/esketit_rest_api/auth/authenticated_http_client_proxy.dart';
-import 'package:esketit_music_app/esketit_rest_api/account_deletion/esketit_rest_api_account_deletion_repository.dart';
-import 'package:esketit_music_app/esketit_rest_api/auth/esketit_rest_api_auth_repository.dart';
-import 'package:esketit_music_app/esketit_rest_api/auth/optionally_authenticated_http_client_proxy.dart';
-import 'package:esketit_music_app/esketit_rest_api/catalog/esketit_rest_api_catalog_storage.dart';
-import 'package:esketit_music_app/esketit_rest_api/player/esketit_rest_api_autoplay_storage.dart';
-import 'package:esketit_music_app/esketit_rest_api/playlists/esketit_rest_api_playlists_storage.dart';
-import 'package:esketit_music_app/esketit_rest_api/tracks/esketit_rest_api_lyrics_storage.dart';
-import 'package:esketit_music_app/esketit_rest_api/tracks/esketit_rest_api_tracks_storage.dart';
-import 'package:esketit_music_app/ui/esketit_app.dart';
-import 'package:esketit_music_app/l10n/app_localizations.dart';
-import 'package:esketit_music_app/unassigned_layer/audio_player_factory.dart';
-import 'package:esketit_music_app/unassigned_layer/base_uri_configuration.dart';
-import 'package:esketit_music_app/unassigned_layer/flutter_secure_auth_session_storage.dart';
-import 'package:esketit_music_app/unassigned_layer/downloads/downloads_runtime.dart';
-import 'package:esketit_music_app/unassigned_layer/downloads/downloads_runtime_factory.dart';
-import 'package:esketit_music_app/unassigned_layer/downloads/http_download_source_resolver.dart';
-import 'package:esketit_music_app/unassigned_layer/http_package_http_client.dart';
-import 'package:esketit_music_app/unassigned_layer/key_value_recent_search_queries_storage.dart';
-import 'package:esketit_music_app/unassigned_layer/key_value_recent_search_results_storage.dart';
-import 'package:esketit_music_app/unassigned_layer/key_value_settings_storage.dart';
-import 'package:esketit_music_app/unassigned_layer/shared_preferences_key_value_storage.dart';
-import 'package:esketit_music_app/unassigned_layer/url_strategy.dart';
-import 'package:esketit_music_app/use_case/analytics/analytics_collecting.dart';
-import 'package:esketit_music_app/use_case/analytics/analytics_queue_storage.dart';
-import 'package:esketit_music_app/use_case/account_deletion/account_deletion_cubit.dart';
-import 'package:esketit_music_app/use_case/auth/auth_repository.dart';
-import 'package:esketit_music_app/use_case/auth/bloc/auth_bloc.dart';
-import 'package:esketit_music_app/use_case/catalog/bloc/catalog_bloc.dart';
-import 'package:esketit_music_app/use_case/catalog/catalog_storage.dart';
-import 'package:esketit_music_app/use_case/downloads/bloc/downloads_bloc.dart';
-import 'package:esketit_music_app/use_case/downloads/download_transfer.dart';
-import 'package:esketit_music_app/use_case/lyrics/cache_first_lyrics_storage.dart';
-import 'package:esketit_music_app/use_case/lyrics/bloc/lyrics_bloc.dart';
-import 'package:esketit_music_app/use_case/player/bloc/player_bloc.dart';
-import 'package:esketit_music_app/use_case/playlists/bloc/playlists_bloc.dart';
-import 'package:esketit_music_app/use_case/playlists/playlists_storage.dart';
-import 'package:esketit_music_app/use_case/settings/app_theme_mode.dart';
-import 'package:esketit_music_app/use_case/settings/app_locale.dart';
-import 'package:esketit_music_app/use_case/settings/author_albums_display_mode.dart';
-import 'package:esketit_music_app/use_case/settings/bloc/settings_bloc.dart';
-import 'package:esketit_music_app/use_case/settings/fullscreen_player_inactive_controls.dart';
-import 'package:esketit_music_app/use_case/tracks/tracks_storage.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:just_audio_background/just_audio_background.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+
+import 'errors/error_reporter/app_error.dart';
+import 'errors/error_reporter/app_errors_bloc_observer.dart';
+import 'errors/error_reporter/breadcrumb.dart';
+import 'errors/error_reporter/encrypter_stub.dart';
+import 'errors/error_reporter/error_reporter.dart';
+import 'errors/error_reporter/error_reporter_console_logger_proxy.dart';
+import 'errors/error_reporter/sentry_error_reporter.dart';
+import 'esketit_rest_api/account_deletion/esketit_rest_api_account_deletion_repository.dart';
+import 'esketit_rest_api/agent/esketit_rest_api_agent_repository.dart';
+import 'esketit_rest_api/analytics/server_analytics_collector.dart';
+import 'esketit_rest_api/auth/authenticated_http_client_proxy.dart';
+import 'esketit_rest_api/auth/esketit_rest_api_auth_repository.dart';
+import 'esketit_rest_api/auth/optionally_authenticated_http_client_proxy.dart';
+import 'esketit_rest_api/catalog/esketit_rest_api_catalog_storage.dart';
+import 'esketit_rest_api/esketit_server_connection_check.dart';
+import 'esketit_rest_api/player/esketit_rest_api_autoplay_storage.dart';
+import 'esketit_rest_api/playlists/esketit_rest_api_playlists_storage.dart';
+import 'esketit_rest_api/tracks/esketit_rest_api_lyrics_storage.dart';
+import 'esketit_rest_api/tracks/esketit_rest_api_tracks_storage.dart';
+import 'l10n/app_localizations.dart';
+import 'ui/agent/agent_session_host.dart';
+import 'ui/esketit_app.dart';
+import 'ui/settings/ios_server_app.dart';
+import 'unassigned_layer/agent/firebase_agent_notifications.dart';
+import 'unassigned_layer/audio_player_factory.dart';
+import 'unassigned_layer/base_uri_configuration.dart';
+import 'unassigned_layer/downloads/downloads_runtime.dart';
+import 'unassigned_layer/downloads/downloads_runtime_factory.dart';
+import 'unassigned_layer/downloads/http_download_source_resolver.dart';
+import 'unassigned_layer/flutter_secure_auth_session_storage.dart';
+import 'unassigned_layer/http_package_http_client.dart';
+import 'unassigned_layer/key_value_recent_search_queries_storage.dart';
+import 'unassigned_layer/key_value_recent_search_results_storage.dart';
+import 'unassigned_layer/key_value_settings_storage.dart';
+import 'unassigned_layer/server_storage_identifier.dart';
+import 'unassigned_layer/shared_preferences_key_value_storage.dart';
+import 'unassigned_layer/url_strategy.dart';
+import 'use_case/account_deletion/account_deletion_cubit.dart';
+import 'use_case/agent/bloc/agent_conversation_bloc.dart';
+import 'use_case/agent/bloc/agent_inbox_bloc.dart';
+import 'use_case/analytics/analytics_collecting.dart';
+import 'use_case/analytics/analytics_queue_storage.dart';
+import 'use_case/auth/auth_repository.dart';
+import 'use_case/auth/bloc/auth_bloc.dart';
+import 'use_case/catalog/bloc/catalog_bloc.dart';
+import 'use_case/catalog/catalog_storage.dart';
+import 'use_case/downloads/bloc/downloads_bloc.dart';
+import 'use_case/downloads/download_transfer.dart';
+import 'use_case/lyrics/bloc/lyrics_bloc.dart';
+import 'use_case/lyrics/cache_first_lyrics_storage.dart';
+import 'use_case/player/bloc/player_bloc.dart';
+import 'use_case/playlists/bloc/playlists_bloc.dart';
+import 'use_case/playlists/playlists_storage.dart';
+import 'use_case/settings/app_locale.dart';
+import 'use_case/settings/app_theme_mode.dart';
+import 'use_case/settings/author_albums_display_mode.dart';
+import 'use_case/settings/bloc/settings_bloc.dart';
+import 'use_case/settings/fullscreen_player_inactive_controls.dart';
+import 'use_case/settings/server_connection.dart';
+import 'use_case/tracks/tracks_storage.dart';
 
 Future<void> main() async {
   final errorReporter = SentryErrorReporter(encrypter: EncrypterStub());
@@ -86,16 +92,112 @@ Future<void> _runEsketitApp(ErrorReporter errorReporter) async {
 
   Bloc.observer = AppErrorsBlocObserver(reporter: errorReporter);
 
-  final baseUri = BaseUriConfiguration.fromEnvironment();
   final keyValueStorage = SharedPreferencesKeyValueStorage();
   final settingsStorage = KeyValueSettingsStorage(
     keyValueStorage: keyValueStorage,
   );
-  final recentSearchQueriesStorage = KeyValueRecentSearchQueriesStorage(
+  final isIos = !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
+  final allowsServerSelection =
+      isIos && !BaseUriConfiguration.hasEnvironmentOverride;
+
+  Future<ConnectedApp> openApp(Uri baseUri) => _openEsketitApp(
+    baseUri: baseUri,
     keyValueStorage: keyValueStorage,
+    settingsStorage: settingsStorage,
+    errorReporter: errorReporter,
+    serverIdentifier: isIos ? serverStorageIdentifier(baseUri) : null,
+    usesSelectedServer: allowsServerSelection,
+  );
+
+  if (!allowsServerSelection) {
+    final app = await openApp(BaseUriConfiguration.fromEnvironment());
+    runApp(app.content);
+
+    return;
+  }
+
+  final connection = ServerConnection(
+    settingsStorage: settingsStorage,
+    parseAddress: BaseUriConfiguration.parseServerAddress,
+    verifyConnection: _verifyServerConnection,
+  );
+  final locale = await settingsStorage.getLocale();
+  final themeMode = await settingsStorage.getThemeMode() ?? AppThemeMode.auto;
+  runApp(
+    IosServerApp(
+      initialServer: await connection.restore(),
+      selectServer: (address, currentServer) async {
+        try {
+          final server = await connection.connect(
+            address,
+            currentServer: currentServer,
+          );
+          if (server != currentServer) {
+            unawaited(
+              errorReporter.addBreadcrumb(
+                Breadcrumb(message: 'Music server selected'),
+              ),
+            );
+          }
+
+          return server;
+        } on ServerConnectionException catch (error) {
+          unawaited(
+            errorReporter.addBreadcrumb(
+              Breadcrumb(
+                message: 'Music server selection failed',
+                data: {'reason': error.failure.name},
+              ),
+            ),
+          );
+          rethrow;
+        }
+      },
+      openApp: openApp,
+      locale: locale == null ? null : Locale(locale.languageCode),
+      themeMode: switch (themeMode) {
+        AppThemeMode.auto => ThemeMode.system,
+        AppThemeMode.light => ThemeMode.light,
+        AppThemeMode.dark => ThemeMode.dark,
+      },
+      reportStartupError: (error, stackTrace) => errorReporter.reportError(
+        AppError(
+          'Failed to open the selected music server',
+          cause: error,
+          stackTrace: stackTrace,
+        ),
+      ),
+    ),
+  );
+}
+
+Future<void> _verifyServerConnection(Uri server) async {
+  final client = HttpPackageHttpClient(baseUri: server, followRedirects: false);
+  try {
+    await verifyEsketitServer(client).timeout(const Duration(seconds: 10));
+  } finally {
+    client.close();
+  }
+}
+
+Future<ConnectedApp> _openEsketitApp({
+  required Uri baseUri,
+  required SharedPreferencesKeyValueStorage keyValueStorage,
+  required KeyValueSettingsStorage settingsStorage,
+  required ErrorReporter errorReporter,
+  required String? serverIdentifier,
+  required bool usesSelectedServer,
+}) async {
+  final serverKeyValueStorage = serverIdentifier == null
+      ? keyValueStorage
+      : SharedPreferencesKeyValueStorage(
+          keyPrefix: 'servers.$serverIdentifier.',
+        );
+  final recentSearchQueriesStorage = KeyValueRecentSearchQueriesStorage(
+    keyValueStorage: serverKeyValueStorage,
   );
   final recentSearchResultsStorage = KeyValueRecentSearchResultsStorage(
-    keyValueStorage: keyValueStorage,
+    keyValueStorage: serverKeyValueStorage,
   );
   final selectedLocale = await settingsStorage.getLocale();
   final selectedThemeMode =
@@ -113,6 +215,7 @@ Future<void> _runEsketitApp(ErrorReporter errorReporter) async {
   try {
     downloadsRuntime = await createDownloadsRuntime(
       errorReporter: errorReporter,
+      serverIdentifier: serverIdentifier,
     );
   } catch (error, stackTrace) {
     await errorReporter.reportError(
@@ -124,7 +227,10 @@ Future<void> _runEsketitApp(ErrorReporter errorReporter) async {
     );
   }
 
-  final unauthenticatedHttpClient = HttpPackageHttpClient(baseUri: baseUri);
+  final unauthenticatedHttpClient = HttpPackageHttpClient(
+    baseUri: baseUri,
+    followRedirects: !usesSelectedServer,
+  );
   final sessionRefresher = DelegatingAuthSessionRefresher();
   final authRepository = EsketitRestApiAuthRepository(
     unauthenticatedHttpClient: unauthenticatedHttpClient,
@@ -132,7 +238,9 @@ Future<void> _runEsketitApp(ErrorReporter errorReporter) async {
       httpClient: unauthenticatedHttpClient,
       sessionRefresher: sessionRefresher,
     ),
-    sessionStorage: FlutterSecureAuthSessionStorage(),
+    sessionStorage: FlutterSecureAuthSessionStorage(
+      serverIdentifier: serverIdentifier,
+    ),
     errorReporter: errorReporter,
   );
   sessionRefresher.setDelegate(authRepository);
@@ -149,7 +257,9 @@ Future<void> _runEsketitApp(ErrorReporter errorReporter) async {
   final agentRepository = EsketitRestApiAgentRepository(
     httpClient: authenticatedHttpClient,
   );
-  final agentNotifications = FirebaseAgentNotifications();
+  final agentNotifications = FirebaseAgentNotifications(
+    enabled: !usesSelectedServer || serverIdentifier == null,
+  );
   final optionallyAuthenticatedHttpClient =
       OptionallyAuthenticatedHttpClientProxy(
         httpClient: unauthenticatedHttpClient,
@@ -187,9 +297,9 @@ Future<void> _runEsketitApp(ErrorReporter errorReporter) async {
   final analyticsCollector = ServerAnalyticsCollector(
     httpClient: optionallyAuthenticatedHttpClient,
     queueStorage: KeyValueAnalyticsQueueStorage(
-      keyValueStorage: keyValueStorage,
+      keyValueStorage: serverKeyValueStorage,
     ),
-    keyValueStorage: keyValueStorage,
+    keyValueStorage: serverKeyValueStorage,
     errorReporter: errorReporter,
     platform: _analyticsPlatform(),
     appVersion: _appVersion(packageInfo),
@@ -199,178 +309,189 @@ Future<void> _runEsketitApp(ErrorReporter errorReporter) async {
     ),
   )..start();
 
-  runApp(
-    MultiRepositoryProvider(
+  final player = createAudioPlayer(
+    baseUri: baseUri,
+    downloadedLibraryStorage: downloadsRuntime?.storage,
+  );
+  final playerBloc = PlayerBloc(
+    initialState: PlayerState(selectedTrack: null, isPlaying: false),
+    player: player,
+    autoplayStorage: autoplayStorage,
+    errorReporter: errorReporter,
+    analytics: analyticsCollector,
+  );
+  DownloadsBloc createDownloadsBloc() {
+    final runtime = downloadsRuntime;
+    if (runtime == null) {
+      return DownloadsBloc.unsupported();
+    }
+    final localizations = _downloadLocalizations(selectedLocale);
+
+    return DownloadsBloc(
+      storage: runtime.storage,
+      transfer: runtime.transfer,
+      alertNotifications: runtime.alertNotifications,
+      sourceResolver: const HttpDownloadSourceResolver(),
+      lyricsStorage: remoteLyricsStorage,
+      catalogStorage: catalogStorage,
+      errorReporter: errorReporter,
+      transferMessages: DownloadTransferNotificationMessages(
+        runningTitle: localizations.downloadNotificationRunningTitle,
+        runningBody: localizations.downloadNotificationRunningBody,
+        failedTitle: localizations.downloadNotificationFailedTitle,
+        failedBody: localizations.downloadNotificationFailedBody,
+        cancelActionLabel: localizations.downloadNotificationCancelAction,
+      ),
+      alertMessages: DownloadAlertNotificationMessages(
+        channelName: localizations.downloadNotificationChannelName,
+        channelDescription:
+            localizations.downloadNotificationChannelDescription,
+        failedTitle: localizations.downloadNotificationFailedTitle,
+        failedBody: localizations.downloadNotificationFailedBody,
+        lowStorageTitle: localizations.downloadLowStorageNotificationTitle,
+        lowStorageBody: localizations.downloadLowStorageNotificationBody,
+      ),
+      preparePlaybackForTrackRemoval:
+          playerBloc.prepareForDownloadedTrackRemoval,
+      storageDisposer: runtime.closeStorage,
+    )..add(const DownloadsStarted());
+  }
+
+  final downloadsBloc = createDownloadsBloc();
+  final content = MultiRepositoryProvider(
+    providers: [
+      RepositoryProvider<AgentConversationBlocFactory>.value(
+        value: ({identifier, attachment}) => AgentConversationBloc(
+          repository: agentRepository,
+          errorReporter: errorReporter,
+          identifier: identifier,
+          attachment: attachment,
+        ),
+      ),
+      RepositoryProvider<AuthRepository>.value(value: authRepository),
+      RepositoryProvider<ErrorReporter>.value(value: errorReporter),
+      RepositoryProvider<CatalogStorage>.value(value: catalogStorage),
+      RepositoryProvider<TracksStorage>.value(value: tracksStorage),
+      RepositoryProvider<AnalyticsCollecting>.value(value: analyticsCollector),
+      RepositoryProvider<ShareablePlaylistsStorage>.value(
+        value: shareablePlaylistsStorage,
+      ),
+    ],
+    child: MultiBlocProvider(
       providers: [
-        RepositoryProvider<AgentConversationBlocFactory>.value(
-          value: ({identifier, attachment}) => AgentConversationBloc(
+        BlocProvider(
+          create: (context) => AgentInboxBloc(
             repository: agentRepository,
+            notifications: agentNotifications,
             errorReporter: errorReporter,
-            identifier: identifier,
-            attachment: attachment,
           ),
         ),
-        RepositoryProvider<AuthRepository>(
-          create: (context) => authRepository,
-          dispose: (_) => unawaited(authRepository.close()),
-          lazy: false,
+        BlocProvider(
+          create: (context) => AccountDeletionCubit(
+            repository: accountDeletionRepository,
+            readReceipt: () => receiptStorage.read(key: deletionReceiptKey),
+            writeReceipt: (receipt) => receipt == null
+                ? receiptStorage.delete(key: deletionReceiptKey)
+                : receiptStorage.write(key: deletionReceiptKey, value: receipt),
+            onAccepted: (accountId) async {
+              await authRepository.clearDeletedAccount(accountId);
+              await downloadsRuntime?.eraseAccountPlaylists(accountId);
+            },
+          )..refresh(),
         ),
-        RepositoryProvider<ErrorReporter>.value(value: errorReporter),
-        RepositoryProvider<CatalogStorage>.value(value: catalogStorage),
-        RepositoryProvider<TracksStorage>.value(value: tracksStorage),
-        RepositoryProvider<AnalyticsCollecting>(
-          create: (context) => analyticsCollector,
-          dispose: (collector) => unawaited(collector.dispose()),
+        BlocProvider(
+          create: (context) => AuthBloc(
+            authRepository: authRepository,
+            errorReporter: errorReporter,
+          )..add(const AuthSessionRestoreRequested()),
         ),
-        RepositoryProvider<ShareablePlaylistsStorage>.value(
-          value: shareablePlaylistsStorage,
+        BlocProvider(
+          create: (context) =>
+              CatalogBloc(
+                  initialState: const CatalogState(
+                    authors: [],
+                    isLoadingAuthors: false,
+                    authorsErrorMessage: null,
+                    albumsByAuthorId: {},
+                    loadingAuthorIds: {},
+                    authorAlbumsErrorMessages: {},
+                    tracksByAlbumId: {},
+                    loadingAlbumIds: {},
+                    albumTracksErrorMessages: {},
+                    searchQuery: '',
+                    recentSearchQueries: [],
+                    recentSearchResults: [],
+                    searchPage: 1,
+                    searchPageSize: CatalogBloc.searchPageSize,
+                    searchResults: null,
+                    isLoadingSearch: false,
+                    searchErrorMessage: null,
+                  ),
+                  errorReporter: errorReporter,
+                  catalogStorage: catalogStorage,
+                  recentSearchQueriesStorage: recentSearchQueriesStorage,
+                  recentSearchResultsStorage: recentSearchResultsStorage,
+                  analytics: analyticsCollector,
+                )
+                ..add(LoadRecentSearchQueries())
+                ..add(LoadRecentSearchResults()),
+        ),
+        BlocProvider(
+          create: (context) => LyricsBloc(lyricsStorage: lyricsStorage),
+        ),
+        BlocProvider<PlayerBloc>.value(value: playerBloc),
+        BlocProvider<DownloadsBloc>.value(value: downloadsBloc),
+        BlocProvider(
+          create: (context) => PlaylistsBloc(
+            playlistsStorage: playlistsStorage,
+            errorReporter: errorReporter,
+          ),
+        ),
+        BlocProvider(
+          create: (context) => SettingsBloc(
+            initialState: SettingsState(
+              serverUri: baseUri,
+              locale: selectedLocale,
+              themeMode: selectedThemeMode,
+              useTrackAlbumCoverColorSchemeSeed:
+                  useTrackAlbumCoverColorSchemeSeed,
+              authorAlbumsDisplayMode: selectedAuthorAlbumsDisplayMode,
+              fullscreenPlayerInactiveControls:
+                  fullscreenPlayerInactiveControls,
+            ),
+            settingsStorage: settingsStorage,
+            errorReporter: errorReporter,
+          ),
         ),
       ],
-      child: MultiBlocProvider(
-        providers: [
-          BlocProvider(
-            create: (context) => AgentInboxBloc(
-              repository: agentRepository,
-              notifications: agentNotifications,
-              errorReporter: errorReporter,
-            ),
-          ),
-          BlocProvider(
-            create: (context) => AccountDeletionCubit(
-              repository: accountDeletionRepository,
-              readReceipt: () => receiptStorage.read(key: deletionReceiptKey),
-              writeReceipt: (receipt) => receipt == null
-                  ? receiptStorage.delete(key: deletionReceiptKey)
-                  : receiptStorage.write(
-                      key: deletionReceiptKey,
-                      value: receipt,
-                    ),
-              onAccepted: (accountId) async {
-                await authRepository.clearDeletedAccount(accountId);
-                await downloadsRuntime?.eraseAccountPlaylists(accountId);
-              },
-            )..refresh(),
-          ),
-          BlocProvider(
-            create: (context) => AuthBloc(
-              authRepository: authRepository,
-              errorReporter: errorReporter,
-            )..add(const AuthSessionRestoreRequested()),
-          ),
-          BlocProvider(
-            create: (context) =>
-                CatalogBloc(
-                    initialState: const CatalogState(
-                      authors: [],
-                      isLoadingAuthors: false,
-                      authorsErrorMessage: null,
-                      albumsByAuthorId: {},
-                      loadingAuthorIds: {},
-                      authorAlbumsErrorMessages: {},
-                      tracksByAlbumId: {},
-                      loadingAlbumIds: {},
-                      albumTracksErrorMessages: {},
-                      searchQuery: '',
-                      recentSearchQueries: [],
-                      recentSearchResults: [],
-                      searchPage: 1,
-                      searchPageSize: CatalogBloc.searchPageSize,
-                      searchResults: null,
-                      isLoadingSearch: false,
-                      searchErrorMessage: null,
-                    ),
-                    errorReporter: errorReporter,
-                    catalogStorage: catalogStorage,
-                    recentSearchQueriesStorage: recentSearchQueriesStorage,
-                    recentSearchResultsStorage: recentSearchResultsStorage,
-                    analytics: analyticsCollector,
-                  )
-                  ..add(LoadRecentSearchQueries())
-                  ..add(LoadRecentSearchResults()),
-          ),
-          BlocProvider(
-            create: (context) => LyricsBloc(lyricsStorage: lyricsStorage),
-          ),
-          BlocProvider(
-            create: (context) => PlayerBloc(
-              initialState: PlayerState(selectedTrack: null, isPlaying: false),
-              player: createAudioPlayer(
-                baseUri: baseUri,
-                downloadedLibraryStorage: downloadsRuntime?.storage,
-              ),
-              autoplayStorage: autoplayStorage,
-              errorReporter: errorReporter,
-              analytics: analyticsCollector,
-            ),
-          ),
-          BlocProvider(
-            create: (context) {
-              final runtime = downloadsRuntime;
-              if (runtime == null) {
-                return DownloadsBloc.unsupported();
-              }
-              final localizations = _downloadLocalizations(selectedLocale);
-
-              return DownloadsBloc(
-                storage: runtime.storage,
-                transfer: runtime.transfer,
-                alertNotifications: runtime.alertNotifications,
-                sourceResolver: const HttpDownloadSourceResolver(),
-                lyricsStorage: remoteLyricsStorage,
-                catalogStorage: catalogStorage,
-                errorReporter: errorReporter,
-                transferMessages: DownloadTransferNotificationMessages(
-                  runningTitle: localizations.downloadNotificationRunningTitle,
-                  runningBody: localizations.downloadNotificationRunningBody,
-                  failedTitle: localizations.downloadNotificationFailedTitle,
-                  failedBody: localizations.downloadNotificationFailedBody,
-                  cancelActionLabel:
-                      localizations.downloadNotificationCancelAction,
-                ),
-                alertMessages: DownloadAlertNotificationMessages(
-                  channelName: localizations.downloadNotificationChannelName,
-                  channelDescription:
-                      localizations.downloadNotificationChannelDescription,
-                  failedTitle: localizations.downloadNotificationFailedTitle,
-                  failedBody: localizations.downloadNotificationFailedBody,
-                  lowStorageTitle:
-                      localizations.downloadLowStorageNotificationTitle,
-                  lowStorageBody:
-                      localizations.downloadLowStorageNotificationBody,
-                ),
-                preparePlaybackForTrackRemoval: context
-                    .read<PlayerBloc>()
-                    .prepareForDownloadedTrackRemoval,
-                storageDisposer: runtime.closeStorage,
-              )..add(const DownloadsStarted());
-            },
-          ),
-          BlocProvider(
-            create: (context) => PlaylistsBloc(
-              playlistsStorage: playlistsStorage,
-              errorReporter: errorReporter,
-            ),
-          ),
-          BlocProvider(
-            create: (context) => SettingsBloc(
-              initialState: SettingsState(
-                serverUri: baseUri,
-                locale: selectedLocale,
-                themeMode: selectedThemeMode,
-                useTrackAlbumCoverColorSchemeSeed:
-                    useTrackAlbumCoverColorSchemeSeed,
-                authorAlbumsDisplayMode: selectedAuthorAlbumsDisplayMode,
-                fullscreenPlayerInactiveControls:
-                    fullscreenPlayerInactiveControls,
-              ),
-              settingsStorage: settingsStorage,
-              errorReporter: errorReporter,
-            ),
-          ),
-        ],
-        child: const AgentSessionHost(child: EsketitApp()),
-      ),
+      child: const AgentSessionHost(child: EsketitApp()),
     ),
+  );
+
+  return (
+    content: content,
+    close: () async {
+      try {
+        await player.stop();
+        await playerBloc.close();
+        await player.dispose();
+        await downloadsBloc.close();
+        await analyticsCollector.dispose();
+        await authRepository.close();
+        await errorReporter.setUserId(null);
+        try {
+          await agentNotifications.reset();
+        } catch (_) {
+          unawaited(
+            errorReporter.addBreadcrumb(
+              Breadcrumb(message: 'Could not reset agent push registration'),
+            ),
+          );
+        }
+      } finally {
+        unauthenticatedHttpClient.close();
+      }
+    },
   );
 }
 
