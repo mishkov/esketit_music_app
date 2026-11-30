@@ -387,6 +387,16 @@ class EsketitRestApiAuthRepository implements AuthRepository {
     }
   }
 
+  Future<void> clearDeletedAccount(int accountId) async {
+    await _persistence.load();
+    if (_persistence.current?.user.id != accountId) return;
+    ++_authenticationRevision;
+    ++_generation;
+    _refreshOperation = null;
+    await _persistence.clear();
+    await _diagnostics.setUserId(null);
+  }
+
   Future<void> close() => _persistence.close();
 
   AuthSession _parseAuthResponse(

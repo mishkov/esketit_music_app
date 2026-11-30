@@ -29,16 +29,9 @@ class TrackScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocBuilder<PlayerBloc, PlayerState>(
-      buildWhen: (previous, current) =>
-          previous.selectedTrack != current.selectedTrack ||
-          previous.isPlaying != current.isPlaying ||
-          previous.hasPreviousTrack != current.hasPreviousTrack ||
-          previous.hasNextTrack != current.hasNextTrack ||
-          previous.repeatMode != current.repeatMode ||
-          previous.isAutoplayActive != current.isAutoplayActive,
-      builder: (context, state) {
-        final displayedTrack = track ?? state.selectedTrack;
+    return BlocSelector<PlayerBloc, PlayerState, Track?>(
+      selector: (state) => track ?? state.selectedTrack,
+      builder: (context, displayedTrack) {
         final authors = displayedTrack?.authors ?? const <Author>[];
         final album = displayedTrack == null
             ? null
@@ -113,7 +106,7 @@ class TrackScreen extends StatelessWidget {
               ? Center(
                   child: Text(context.l10n.trackScreenNoTrackSelectedMessage),
                 )
-              : TrackScreenBody(track: displayedTrack, state: state),
+              : TrackScreenBody(track: displayedTrack),
         );
       },
     );

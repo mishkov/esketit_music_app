@@ -13,6 +13,7 @@ import 'package:esketit_music_app/errors/error_reporter/error_reporter_console_l
 import 'package:esketit_music_app/errors/error_reporter/sentry_error_reporter.dart';
 import 'package:esketit_music_app/esketit_rest_api/analytics/server_analytics_collector.dart';
 import 'package:esketit_music_app/esketit_rest_api/auth/authenticated_http_client_proxy.dart';
+import 'package:esketit_music_app/esketit_rest_api/account_deletion/esketit_rest_api_account_deletion_repository.dart';
 import 'package:esketit_music_app/esketit_rest_api/auth/esketit_rest_api_auth_repository.dart';
 import 'package:esketit_music_app/esketit_rest_api/auth/optionally_authenticated_http_client_proxy.dart';
 import 'package:esketit_music_app/esketit_rest_api/catalog/esketit_rest_api_catalog_storage.dart';
@@ -36,6 +37,7 @@ import 'package:esketit_music_app/unassigned_layer/shared_preferences_key_value_
 import 'package:esketit_music_app/unassigned_layer/url_strategy.dart';
 import 'package:esketit_music_app/use_case/analytics/analytics_collecting.dart';
 import 'package:esketit_music_app/use_case/analytics/analytics_queue_storage.dart';
+import 'package:esketit_music_app/use_case/account_deletion/account_deletion_cubit.dart';
 import 'package:esketit_music_app/use_case/auth/auth_repository.dart';
 import 'package:esketit_music_app/use_case/auth/bloc/auth_bloc.dart';
 import 'package:esketit_music_app/use_case/catalog/bloc/catalog_bloc.dart';
@@ -56,6 +58,7 @@ import 'package:esketit_music_app/use_case/tracks/tracks_storage.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:just_audio_background/just_audio_background.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
@@ -137,6 +140,12 @@ Future<void> _runEsketitApp(ErrorReporter errorReporter) async {
     httpClient: unauthenticatedHttpClient,
     sessionRefresher: authRepository,
   );
+  final accountDeletionRepository = EsketitRestApiAccountDeletionRepository(
+    authenticated: authenticatedHttpClient,
+    unauthenticated: unauthenticatedHttpClient,
+  );
+  const receiptStorage = FlutterSecureStorage();
+  final deletionReceiptKey = 'account_deletion_receipt_v1_$baseUri';
   final agentRepository = EsketitRestApiAgentRepository(
     httpClient: authenticatedHttpClient,
   );
@@ -225,6 +234,22 @@ Future<void> _runEsketitApp(ErrorReporter errorReporter) async {
               notifications: agentNotifications,
               errorReporter: errorReporter,
             ),
+          ),
+          BlocProvider(
+            create: (context) => AccountDeletionCubit(
+              repository: accountDeletionRepository,
+              readReceipt: () => receiptStorage.read(key: deletionReceiptKey),
+              writeReceipt: (receipt) => receipt == null
+                  ? receiptStorage.delete(key: deletionReceiptKey)
+                  : receiptStorage.write(
+                      key: deletionReceiptKey,
+                      value: receipt,
+                    ),
+              onAccepted: (accountId) async {
+                await authRepository.clearDeletedAccount(accountId);
+                await downloadsRuntime?.eraseAccountPlaylists(accountId);
+              },
+            )..refresh(),
           ),
           BlocProvider(
             create: (context) => AuthBloc(

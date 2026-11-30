@@ -24,6 +24,7 @@ dependencies:
   intl: ^0.20.2
   just_audio: ^0.10.5
   just_audio_background: 0.0.1-beta.17
+  liquid_glass_renderer: ^0.2.0-dev.4
   marquee: ^2.3.0
   meta: ^1.17.0
   package_info_plus: ^9.0.0

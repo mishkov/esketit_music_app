@@ -21,14 +21,30 @@ class TrackControlsRow extends StatelessWidget {
     return BlocBuilder<PlaylistsBloc, PlaylistsState>(
       builder: (context, playlistsState) {
         final isCurrentTrack = state.selectedTrack?.id == track.id;
+        final isPlaying = isCurrentTrack && state.isPlaying;
         final effectiveIsFavorite = playlistsState.effectiveIsFavorite(track);
         final effectiveIsDisliked = playlistsState.effectiveIsDisliked(track);
         final preferencePending = playlistsState.isTrackPreferencePending(
           track.id,
         );
 
+        final playButton = FilledButton(
+          onPressed: !track.isAvailable
+              ? null
+              : () => _togglePlayback(context, isCurrentTrack),
+          style: FilledButton.styleFrom(
+            shape: const CircleBorder(),
+            minimumSize: const Size.square(60),
+            fixedSize: const Size.square(60),
+            padding: EdgeInsets.zero,
+          ),
+          child: Icon(
+            isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
+            size: 34,
+          ),
+        );
+
         return Row(
-          mainAxisSize: MainAxisSize.min,
           children: [
             Expanded(
               child: IconButton(
@@ -41,63 +57,45 @@ class TrackControlsRow extends StatelessWidget {
                         context,
                         shouldBeDisliked: !effectiveIsDisliked,
                         isCurrentTrack: isCurrentTrack,
-                        wasPlaying: isCurrentTrack && state.isPlaying,
+                        wasPlaying: isPlaying,
                       ),
                 icon: Icon(
                   effectiveIsDisliked
                       ? Icons.thumb_down_rounded
                       : Icons.thumb_down_outlined,
                 ),
-                iconSize: 32,
+                iconSize: 26,
               ),
             ),
-            IconButton(
-              onPressed: isCurrentTrack && state.hasPreviousTrack
-                  ? () => context.read<PlayerBloc>().add(
-                      const SkipToPreviousTrackRequested(),
-                    )
-                  : null,
-              icon: const Icon(Icons.skip_previous_rounded),
-              iconSize: 40,
-            ),
-            FilledButton.tonal(
-              onPressed: !track.isAvailable
-                  ? null
-                  : () {
-                      final playerBloc = context.read<PlayerBloc>();
-                      if (isCurrentTrack) {
-                        playerBloc.add(const TogglePlay());
-                      } else {
-                        playerBloc.add(
-                          PlayTrack(
-                            track,
-                            autoplayContext: AutoplayContext(
-                              sourceType: AutoplaySourceType.track,
-                              sourceId: track.id,
-                            ),
-                          ),
-                        );
-                      }
-                    },
-              style: FilledButton.styleFrom(shape: const CircleBorder()),
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Icon(
-                  isCurrentTrack && state.isPlaying
-                      ? Icons.pause_rounded
-                      : Icons.play_arrow_rounded,
-                  size: 40,
-                ),
+            Expanded(
+              child: IconButton(
+                tooltip: l10n.trackScreenPreviousTrackTooltip,
+                onPressed: isCurrentTrack && state.hasPreviousTrack
+                    ? () => context.read<PlayerBloc>().add(
+                        const SkipToPreviousTrackRequested(),
+                      )
+                    : null,
+                icon: const Icon(Icons.skip_previous_rounded),
+                iconSize: 34,
               ),
             ),
-            IconButton(
-              onPressed: isCurrentTrack && state.hasNextTrack
-                  ? () => context.read<PlayerBloc>().add(
-                      const SkipToNextTrackRequested(),
-                    )
-                  : null,
-              icon: const Icon(Icons.skip_next_rounded),
-              iconSize: 40,
+            Tooltip(
+              message: isPlaying
+                  ? l10n.trackScreenPauseTooltip
+                  : l10n.trackScreenPlayTooltip,
+              child: playButton,
+            ),
+            Expanded(
+              child: IconButton(
+                tooltip: l10n.trackScreenNextTrackTooltip,
+                onPressed: isCurrentTrack && state.hasNextTrack
+                    ? () => context.read<PlayerBloc>().add(
+                        const SkipToNextTrackRequested(),
+                      )
+                    : null,
+                icon: const Icon(Icons.skip_next_rounded),
+                iconSize: 34,
+              ),
             ),
             Expanded(
               child: IconButton(
@@ -116,12 +114,27 @@ class TrackControlsRow extends StatelessWidget {
                       ? Icons.favorite_rounded
                       : Icons.favorite_border_rounded,
                 ),
-                iconSize: 32,
+                iconSize: 26,
               ),
             ),
           ],
         );
       },
+    );
+  }
+
+  void _togglePlayback(BuildContext context, bool isCurrentTrack) {
+    final playerBloc = context.read<PlayerBloc>();
+    playerBloc.add(
+      isCurrentTrack
+          ? const TogglePlay()
+          : PlayTrack(
+              track,
+              autoplayContext: AutoplayContext(
+                sourceType: AutoplaySourceType.track,
+                sourceId: track.id,
+              ),
+            ),
     );
   }
 

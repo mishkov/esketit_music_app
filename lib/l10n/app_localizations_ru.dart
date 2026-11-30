@@ -758,6 +758,18 @@ class AppLocalizationsRu extends AppLocalizations {
   String get trackScreenNowPlayingLabel => 'СЕЙЧАС ИГРАЕТ';
 
   @override
+  String get trackScreenPlayTooltip => 'Воспроизвести';
+
+  @override
+  String get trackScreenPauseTooltip => 'Пауза';
+
+  @override
+  String get trackScreenPreviousTrackTooltip => 'Предыдущий трек';
+
+  @override
+  String get trackScreenNextTrackTooltip => 'Следующий трек';
+
+  @override
   String get trackScreenNoTrackSelectedMessage =>
       'Сейчас ни один трек не выбран.';
 
@@ -947,4 +959,39 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get agentReviewCancelled => 'Отменено';
+
+  @override
+  String get deleteAccountButton => 'Удалить аккаунт';
+
+  @override
+  String get accountDeletionConfirmMessage =>
+      'Профиль, плейлисты, избранное и отметки «Не нравится» будут удалены навсегда. Вы выйдете из аккаунта на всех устройствах. Проверка заявок в каталог может занять до 7 дней. Введите пароль, чтобы продолжить.';
+
+  @override
+  String get accountDeletionStatusLabel => 'Статус удаления аккаунта';
+
+  @override
+  String get accountDeletionPending => 'Запрос на удаление принят';
+
+  @override
+  String get accountDeletionComplete => 'Удаление завершено';
+
+  @override
+  String accountDeletionDue(String date) {
+    return 'Ожидаемая дата завершения — $date';
+  }
+
+  @override
+  String get accountDeletionRefresh => 'Обновить статус удаления';
+
+  @override
+  String get accountDeletionWrongPassword => 'Неверный пароль.';
+
+  @override
+  String get accountDeletionLastAdministrator =>
+      'Предоставьте другому аккаунту право управлять доступом и повторите попытку.';
+
+  @override
+  String get accountDeletionUnavailable =>
+      'Не удалось подтвердить статус удаления. Повторите попытку.';
 }

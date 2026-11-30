@@ -339,6 +339,10 @@
   "trackLoadFailed": "Failed to load the track.",
   "trackScreenTitle": "Track",
   "trackScreenNowPlayingLabel": "NOW PLAYING",
+  "trackScreenPlayTooltip": "Play",
+  "trackScreenPauseTooltip": "Pause",
+  "trackScreenPreviousTrackTooltip": "Previous track",
+  "trackScreenNextTrackTooltip": "Next track",
   "trackScreenNoTrackSelectedMessage": "No track is currently selected.",
   "trackScreenLyricsSectionTitle": "Lyrics",
   "trackScreenLyricsNotAvailable": "Lyrics are not available for this track.",
@@ -399,5 +403,22 @@
   "agentReviewChanges": "Changes requested",
   "agentReviewApproved": "Approved",
   "agentReviewRejected": "Rejected",
-  "agentReviewCancelled": "Cancelled"
+  "agentReviewCancelled": "Cancelled",
+  "deleteAccountButton": "Delete account",
+  "accountDeletionConfirmMessage": "Your profile, playlists, favorites, and dislikes will be permanently deleted, and you’ll be signed out on all devices. Catalog submissions may take up to 7 days to review. Enter your password to continue.",
+  "accountDeletionStatusLabel": "Account deletion status",
+  "accountDeletionPending": "Deletion requested",
+  "accountDeletionComplete": "Deletion complete",
+  "accountDeletionDue": "Expected by {date}",
+  "accountDeletionRefresh": "Refresh deletion status",
+  "accountDeletionWrongPassword": "The password is incorrect.",
+  "accountDeletionLastAdministrator": "Grant another account permission to manage access, then try again.",
+  "accountDeletionUnavailable": "Deletion status couldn’t be confirmed. Try again.",
+  "@accountDeletionDue": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  }
 }
