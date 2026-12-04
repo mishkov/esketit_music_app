@@ -1179,6 +1179,18 @@ ORDER BY assets.id
     return result;
   }
 
+  Future<void> eraseAccountPlaylists(int accountId) async {
+    final playlists = await _database.query(
+      'download_playlists',
+      columns: const ['id'],
+      where: 'user_id = ?',
+      whereArgs: [accountId],
+    );
+    for (final playlist in playlists) {
+      await removePlaylist(playlistId: playlist['id']! as int);
+    }
+  }
+
   @override
   Future<DownloadRemovalResult> removeAll() async {
     final result = await _database.transaction((transaction) async {

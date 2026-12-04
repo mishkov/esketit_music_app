@@ -30,6 +30,19 @@
       ]
     },
     {
+      "name": "macOS (debug; select server)",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main.dart",
+      "deviceId": "macos",
+      "preLaunchTask": "Generate launch defines",
+      "flutterMode": "debug",
+      "toolArgs": [
+        "--dart-define-from-file=.vscode/launch_defines.json",
+        "--dart-define=ANALYTICS_FLUSH_IMMEDIATELY=true"
+      ]
+    },
+    {
       "name": "Web (debug; Chrome)",
       "request": "launch",
       "type": "dart",

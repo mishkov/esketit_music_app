@@ -7,10 +7,12 @@ class DownloadsRuntime {
     required this.transfer,
     required this.alertNotifications,
     required this.closeStorage,
+    required this.eraseAccountPlaylists,
   });
 
   final DownloadsStorage storage;
   final DownloadTransfer transfer;
   final DownloadAlertNotifications alertNotifications;
   final Future<void> Function() closeStorage;
+  final Future<void> Function(int) eraseAccountPlaylists;
 }

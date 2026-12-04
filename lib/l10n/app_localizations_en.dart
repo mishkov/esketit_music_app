@@ -737,6 +737,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get trackScreenNowPlayingLabel => 'NOW PLAYING';
 
   @override
+  String get trackScreenPlayTooltip => 'Play';
+
+  @override
+  String get trackScreenPauseTooltip => 'Pause';
+
+  @override
+  String get trackScreenPreviousTrackTooltip => 'Previous track';
+
+  @override
+  String get trackScreenNextTrackTooltip => 'Next track';
+
+  @override
   String get trackScreenNoTrackSelectedMessage =>
       'No track is currently selected.';
 
@@ -925,4 +937,39 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get agentReviewCancelled => 'Cancelled';
+
+  @override
+  String get deleteAccountButton => 'Delete account';
+
+  @override
+  String get accountDeletionConfirmMessage =>
+      'Your profile, playlists, favorites, and dislikes will be permanently deleted, and you’ll be signed out on all devices. Catalog submissions may take up to 7 days to review. Enter your password to continue.';
+
+  @override
+  String get accountDeletionStatusLabel => 'Account deletion status';
+
+  @override
+  String get accountDeletionPending => 'Deletion requested';
+
+  @override
+  String get accountDeletionComplete => 'Deletion complete';
+
+  @override
+  String accountDeletionDue(String date) {
+    return 'Expected by $date';
+  }
+
+  @override
+  String get accountDeletionRefresh => 'Refresh deletion status';
+
+  @override
+  String get accountDeletionWrongPassword => 'The password is incorrect.';
+
+  @override
+  String get accountDeletionLastAdministrator =>
+      'Grant another account permission to manage access, then try again.';
+
+  @override
+  String get accountDeletionUnavailable =>
+      'Deletion status couldn’t be confirmed. Try again.';
 }

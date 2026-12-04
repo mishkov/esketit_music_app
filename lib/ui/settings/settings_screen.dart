@@ -1,5 +1,6 @@
 import 'package:esketit_music_app/l10n/app_localizations.dart';
 import 'package:esketit_music_app/l10n/app_localizations_build_context_extension.dart';
+import 'package:esketit_music_app/ui/settings/account_deletion_settings.dart';
 import 'package:esketit_music_app/ui/shared/screen_skeleton.dart';
 import 'package:esketit_music_app/use_case/settings/app_locale.dart';
 import 'package:esketit_music_app/use_case/settings/app_theme_mode.dart';
@@ -68,6 +69,7 @@ class SettingsScreen extends StatelessWidget {
                 onChanged: (value) =>
                     _onUseTrackAlbumCoverColorSchemeSeedChanged(context, value),
               ),
+              const AccountDeletionSettings(),
             ],
           );
         },

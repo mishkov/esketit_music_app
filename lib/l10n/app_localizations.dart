@@ -1316,6 +1316,30 @@ abstract class AppLocalizations {
   /// **'NOW PLAYING'**
   String get trackScreenNowPlayingLabel;
 
+  /// No description provided for @trackScreenPlayTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Play'**
+  String get trackScreenPlayTooltip;
+
+  /// No description provided for @trackScreenPauseTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get trackScreenPauseTooltip;
+
+  /// No description provided for @trackScreenPreviousTrackTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous track'**
+  String get trackScreenPreviousTrackTooltip;
+
+  /// No description provided for @trackScreenNextTrackTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Next track'**
+  String get trackScreenNextTrackTooltip;
+
   /// No description provided for @trackScreenNoTrackSelectedMessage.
   ///
   /// In en, this message translates to:
@@ -1681,6 +1705,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Cancelled'**
   String get agentReviewCancelled;
+
+  /// No description provided for @deleteAccountButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete account'**
+  String get deleteAccountButton;
+
+  /// No description provided for @accountDeletionConfirmMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Your profile, playlists, favorites, and dislikes will be permanently deleted, and you’ll be signed out on all devices. Catalog submissions may take up to 7 days to review. Enter your password to continue.'**
+  String get accountDeletionConfirmMessage;
+
+  /// No description provided for @accountDeletionStatusLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Account deletion status'**
+  String get accountDeletionStatusLabel;
+
+  /// No description provided for @accountDeletionPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Deletion requested'**
+  String get accountDeletionPending;
+
+  /// No description provided for @accountDeletionComplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Deletion complete'**
+  String get accountDeletionComplete;
+
+  /// No description provided for @accountDeletionDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Expected by {date}'**
+  String accountDeletionDue(String date);
+
+  /// No description provided for @accountDeletionRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh deletion status'**
+  String get accountDeletionRefresh;
+
+  /// No description provided for @accountDeletionWrongPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'The password is incorrect.'**
+  String get accountDeletionWrongPassword;
+
+  /// No description provided for @accountDeletionLastAdministrator.
+  ///
+  /// In en, this message translates to:
+  /// **'Grant another account permission to manage access, then try again.'**
+  String get accountDeletionLastAdministrator;
+
+  /// No description provided for @accountDeletionUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Deletion status couldn’t be confirmed. Try again.'**
+  String get accountDeletionUnavailable;
 }
 
 class _AppLocalizationsDelegate

@@ -34,5 +34,6 @@ Future<DownloadsRuntime?> createDownloadsRuntime({
       errorReporter: errorReporter,
     ),
     closeStorage: storage.close,
+    eraseAccountPlaylists: storage.eraseAccountPlaylists,
   );
 }

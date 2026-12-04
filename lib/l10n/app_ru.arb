@@ -339,6 +339,10 @@
   "trackLoadFailed": "Не удалось загрузить трек.",
   "trackScreenTitle": "Трек",
   "trackScreenNowPlayingLabel": "СЕЙЧАС ИГРАЕТ",
+  "trackScreenPlayTooltip": "Воспроизвести",
+  "trackScreenPauseTooltip": "Пауза",
+  "trackScreenPreviousTrackTooltip": "Предыдущий трек",
+  "trackScreenNextTrackTooltip": "Следующий трек",
   "trackScreenNoTrackSelectedMessage": "Сейчас ни один трек не выбран.",
   "trackScreenLyricsSectionTitle": "Текст песни",
   "trackScreenLyricsNotAvailable": "Для этого трека текст песни недоступен.",
@@ -399,5 +403,15 @@
   "agentReviewChanges": "Нужны исправления",
   "agentReviewApproved": "Одобрено",
   "agentReviewRejected": "Отклонено",
-  "agentReviewCancelled": "Отменено"
+  "agentReviewCancelled": "Отменено",
+  "deleteAccountButton": "Удалить аккаунт",
+  "accountDeletionConfirmMessage": "Профиль, плейлисты, избранное и отметки «Не нравится» будут удалены навсегда. Вы выйдете из аккаунта на всех устройствах. Проверка заявок в каталог может занять до 7 дней. Введите пароль, чтобы продолжить.",
+  "accountDeletionStatusLabel": "Статус удаления аккаунта",
+  "accountDeletionPending": "Запрос на удаление принят",
+  "accountDeletionComplete": "Удаление завершено",
+  "accountDeletionDue": "Ожидаемая дата завершения — {date}",
+  "accountDeletionRefresh": "Обновить статус удаления",
+  "accountDeletionWrongPassword": "Неверный пароль.",
+  "accountDeletionLastAdministrator": "Предоставьте другому аккаунту право управлять доступом и повторите попытку.",
+  "accountDeletionUnavailable": "Не удалось подтвердить статус удаления. Повторите попытку."
 }
