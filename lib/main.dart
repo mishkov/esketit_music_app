@@ -126,6 +126,7 @@ Future<void> _runEsketitApp(ErrorReporter errorReporter) async {
   runApp(
     IosServerApp(
       initialServer: await connection.restore(),
+      previewServerAddress: BaseUriConfiguration.previewServerAddress.trim(),
       selectServer: (address, currentServer) async {
         try {
           final server = await connection.connect(

@@ -1,6 +1,9 @@
 final class BaseUriConfiguration {
   static const String baseUrlEnvironmentKey = 'BASE_URL';
   static const String defaultBaseUrl = 'https://esketitmusic.online/api/';
+  static const String previewServerAddress = String.fromEnvironment(
+    'PREVIEW_SERVER_URL',
+  );
 
   const BaseUriConfiguration._();
 

@@ -398,6 +398,12 @@ abstract class AppLocalizations {
   /// **'Connect to server'**
   String get connectToServerTitle;
 
+  /// No description provided for @serverPreviewModeButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview mode'**
+  String get serverPreviewModeButton;
+
   /// No description provided for @connectToServerInstructions.
   ///
   /// In en, this message translates to:

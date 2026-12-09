@@ -24,6 +24,7 @@ class ConnectedServer {
 class IosServerApp extends StatefulWidget {
   const IosServerApp({
     required this.initialServer,
+    required this.previewServerAddress,
     required this.selectServer,
     required this.openApp,
     required this.locale,
@@ -33,6 +34,7 @@ class IosServerApp extends StatefulWidget {
   });
 
   final Uri? initialServer;
+  final String previewServerAddress;
   final Future<Uri> Function(String, Uri?) selectServer;
   final Future<ConnectedApp> Function(Uri) openApp;
   final Locale? locale;
@@ -117,6 +119,7 @@ class _IosServerAppState extends State<IosServerApp> {
           ? const Scaffold(body: Center(child: CircularProgressIndicator()))
           : ServerConnectionScreen(
               connect: _connect,
+              previewServerAddress: widget.previewServerAddress,
               initialAddress: _startupFailed ? _server?.toString() : null,
               startupFailed: _startupFailed,
             ),

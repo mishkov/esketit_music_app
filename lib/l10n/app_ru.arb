@@ -50,6 +50,7 @@
   "nativeLanguageName": "Русский",
   "settingsTitle": "Настройки",
   "connectToServerTitle": "Подключение к серверу",
+  "serverPreviewModeButton": "Режим предпросмотра",
   "connectToServerInstructions": "Введите HTTPS-адрес своего сервера Esketit Music, чтобы открыть его музыкальную библиотеку.",
   "serverRepositoryDescription": "Разместите свою музыкальную библиотеку на собственном сервере Esketit Music.",
   "serverRepositoryButton": "Сервер на GitHub",

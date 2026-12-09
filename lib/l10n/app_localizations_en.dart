@@ -168,6 +168,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get connectToServerTitle => 'Connect to server';
 
   @override
+  String get serverPreviewModeButton => 'Preview mode';
+
+  @override
   String get connectToServerInstructions =>
       'Enter the HTTPS address of your Esketit Music server to open its music library.';
 

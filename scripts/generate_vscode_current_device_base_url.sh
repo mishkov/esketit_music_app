@@ -58,9 +58,14 @@ resolve_current_device_base_url() {
   echo "http://$ip_address:$port/api/"
 }
 
-base_url="$(build_base_url)"
-
 mkdir -p "${output_file:h}"
+if [[ "$server_target" == user-specified ]]; then
+  printf '{}\n' > "$output_file"
+  echo "Generated $output_file for in-app server selection"
+  exit 0
+fi
+
+base_url="$(build_base_url)"
 
 cat > "$output_file" <<EOF
 {

@@ -50,6 +50,7 @@
   "nativeLanguageName": "English",
   "settingsTitle": "Settings",
   "connectToServerTitle": "Connect to server",
+  "serverPreviewModeButton": "Preview mode",
   "connectToServerInstructions": "Enter the HTTPS address of your Esketit Music server to open its music library.",
   "serverRepositoryDescription": "Host your own music library with Esketit Music Server.",
   "serverRepositoryButton": "View server on GitHub",

@@ -61,8 +61,9 @@ the status bar. The mobile configuration name cannot constrain VS Code's
 selected device, and Flutter does not support these mobile flavors on web or
 macOS.
 
-Both debug launch paths keep the existing `BASE_URL` prompt and Dart-define
-behavior. Selecting an app flavor does not select a backend.
+Choose **User Specified** at the VS Code server prompt to use in-app server
+selection on iOS. The **Mobile Dev** configuration supplies the Preview mode
+server URL. The server presets pass a build-time `BASE_URL` override.
 
 ## Build locally
 
@@ -122,6 +123,11 @@ The flavor changes the installed app identity, display name, and icon.
   address on first launch. Users can change the address in Settings. Existing
   production installs confirm the address once and retain their local library
   and session when they select the original server.
+- On the iOS setup screen, Preview mode connects to the isolated catalog
+  specified by the HTTPS address in the `PREVIEW_SERVER_URL` Dart define. Set
+  the GitHub Actions repository variable of the same name for TestFlight builds,
+  or pass `--dart-define=PREVIEW_SERVER_URL=<https-address>` for local builds.
+  The button is disabled when the URL is unset.
 - An explicit `BASE_URL` still selects the server at build time for development.
 - Android continues to use the configured build-time URL or the existing default.
 - Both flavors use the current Sentry DSN.

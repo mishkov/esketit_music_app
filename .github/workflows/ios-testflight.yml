@@ -67,10 +67,14 @@ jobs:
       - name: Prepare iOS Flutter project
         env:
           FIREBASE_IOS_CONFIG_JSON: ${{ vars.FIREBASE_IOS_CONFIG_JSON }}
+          PREVIEW_SERVER_URL: ${{ vars.PREVIEW_SERVER_URL }}
         shell: bash
         run: |
           set -euo pipefail
           build_args=(--release --no-codesign --config-only --no-pub)
+          if [[ -n "$PREVIEW_SERVER_URL" ]]; then
+            build_args+=("--dart-define=PREVIEW_SERVER_URL=$PREVIEW_SERVER_URL")
+          fi
           if [[ -n "$FIREBASE_IOS_CONFIG_JSON" ]]; then
             config_file="$RUNNER_TEMP/firebase-config.ios-production.json"
             ruby -rjson -e '

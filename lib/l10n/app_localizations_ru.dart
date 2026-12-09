@@ -168,6 +168,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get connectToServerTitle => 'Подключение к серверу';
 
   @override
+  String get serverPreviewModeButton => 'Режим предпросмотра';
+
+  @override
   String get connectToServerInstructions =>
       'Введите HTTPS-адрес своего сервера Esketit Music, чтобы открыть его музыкальную библиотеку.';
 

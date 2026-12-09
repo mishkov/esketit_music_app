@@ -6,16 +6,20 @@ import 'package:url_launcher/url_launcher.dart';
 
 typedef ConnectToServer = Future<void> Function(String address);
 
+enum _ConnectionAttempt { manual, preview }
+
 class ServerConnectionScreen extends StatefulWidget {
   const ServerConnectionScreen({
     required this.connect,
     this.initialAddress,
+    this.previewServerAddress,
     this.startupFailed = false,
     super.key,
   });
 
   final ConnectToServer connect;
   final String? initialAddress;
+  final String? previewServerAddress;
   final bool startupFailed;
 
   @override
@@ -30,7 +34,9 @@ class _ServerConnectionScreenState extends State<ServerConnectionScreen> {
 
   final _address = TextEditingController();
   ServerConnectionFailure? _failure;
-  bool _connecting = false;
+  _ConnectionAttempt? _connectionAttempt;
+
+  bool get _connecting => _connectionAttempt != null;
 
   @override
   void initState() {
@@ -47,13 +53,7 @@ class _ServerConnectionScreenState extends State<ServerConnectionScreen> {
   @override
   Widget build(BuildContext context) {
     final localizations = context.l10n;
-    final error = switch (_failure) {
-      ServerConnectionFailure.invalidAddress =>
-        localizations.serverInvalidAddress,
-      ServerConnectionFailure.unavailable => localizations.serverUnavailable,
-      ServerConnectionFailure.savingFailed => localizations.serverSavingFailed,
-      null => null,
-    };
+    final failure = _failure;
 
     return PopScope(
       canPop: !_connecting,
@@ -81,25 +81,46 @@ class _ServerConnectionScreenState extends State<ServerConnectionScreen> {
                       textInputAction: TextInputAction.go,
                       autocorrect: false,
                       enableSuggestions: false,
-                      onSubmitted: (_) => _connect(),
+                      onSubmitted: _connect,
                       onChanged: _clearFailure,
                       decoration: InputDecoration(
                         labelText: localizations.serverAddressLabel,
                         hintText: localizations.serverAddressHint,
-                        errorText: error,
+                        errorText: failure == null
+                            ? null
+                            : _failureMessage(failure),
                         errorMaxLines: 3,
                         border: const OutlineInputBorder(),
                       ),
                     ),
                     const SizedBox(height: 16),
                     FilledButton(
-                      onPressed: _connecting ? null : _connect,
+                      onPressed: _connecting
+                          ? null
+                          : () => _connect(_address.text),
                       child: Text(
-                        _connecting
+                        _connectionAttempt == _ConnectionAttempt.manual
                             ? localizations.serverConnecting
                             : localizations.connectToServerButton,
                       ),
                     ),
+                    if (widget.previewServerAddress
+                        case final previewAddress?) ...[
+                      const SizedBox(height: 8),
+                      OutlinedButton(
+                        onPressed: _connecting || previewAddress.isEmpty
+                            ? null
+                            : () => _connect(
+                                previewAddress,
+                                attempt: _ConnectionAttempt.preview,
+                              ),
+                        child: Text(
+                          _connectionAttempt == _ConnectionAttempt.preview
+                              ? localizations.serverConnecting
+                              : localizations.serverPreviewModeButton,
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 28),
                     Text(localizations.serverRepositoryDescription),
                     const SizedBox(height: 8),
@@ -122,6 +143,17 @@ class _ServerConnectionScreenState extends State<ServerConnectionScreen> {
     if (_failure != null) setState(() => _failure = null);
   }
 
+  String _failureMessage(ServerConnectionFailure failure) {
+    final localizations = context.l10n;
+
+    return switch (failure) {
+      ServerConnectionFailure.invalidAddress =>
+        localizations.serverInvalidAddress,
+      ServerConnectionFailure.unavailable => localizations.serverUnavailable,
+      ServerConnectionFailure.savingFailed => localizations.serverSavingFailed,
+    };
+  }
+
   Future<void> _openServerRepository() async {
     try {
       final opened = await launchUrl(
@@ -138,22 +170,32 @@ class _ServerConnectionScreenState extends State<ServerConnectionScreen> {
     );
   }
 
-  Future<void> _connect() async {
+  Future<void> _connect(
+    String address, {
+    _ConnectionAttempt attempt = _ConnectionAttempt.manual,
+  }) async {
     if (_connecting) return;
     FocusScope.of(context).unfocus();
     setState(() {
-      _connecting = true;
+      _connectionAttempt = attempt;
       _failure = null;
     });
     try {
-      await widget.connect(_address.text);
+      await widget.connect(address);
       if (mounted && Navigator.of(context).canPop()) {
         Navigator.of(context).pop();
       }
     } on ServerConnectionException catch (error) {
-      if (mounted) setState(() => _failure = error.failure);
+      if (!mounted) return;
+      if (attempt == _ConnectionAttempt.preview) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(_failureMessage(error.failure))));
+      } else {
+        setState(() => _failure = error.failure);
+      }
     } finally {
-      if (mounted) setState(() => _connecting = false);
+      if (mounted) setState(() => _connectionAttempt = null);
     }
   }
 }
