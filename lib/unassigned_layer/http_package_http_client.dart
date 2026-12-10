@@ -5,43 +5,28 @@ import 'package:esketit_music_app/esketit_rest_api/http_response.dart';
 import 'package:http/http.dart' as http;
 
 class HttpPackageHttpClient implements HttpClient {
-  HttpPackageHttpClient({required this.baseUri, http.Client? client})
-    : _client = client ?? http.Client();
+  HttpPackageHttpClient({
+    required this.baseUri,
+    http.Client? client,
+    this.followRedirects = true,
+  }) : _client = client ?? http.Client();
 
   final Uri baseUri;
+  final bool followRedirects;
   final http.Client _client;
 
-  @override
-  Future<HttpResponse> get(String path, {Map<String, String>? headers}) async {
-    final response = await _client.get(_resolve(path), headers: headers);
+  void close() => _client.close();
 
-    return HttpResponse(
-      statusCode: response.statusCode,
-      response: response.body,
-    );
-  }
+  @override
+  Future<HttpResponse> get(String path, {Map<String, String>? headers}) =>
+      _send('GET', path, headers: headers);
 
   @override
   Future<HttpResponse> post(
     String path, {
     Map<String, String>? headers,
     Object? body,
-  }) async {
-    final preparedBody = _prepareBody(body);
-    final response = await _client.post(
-      _resolve(path),
-      headers: {
-        if (preparedBody != null) 'Content-Type': 'application/json',
-        ...?headers,
-      },
-      body: preparedBody,
-    );
-
-    return HttpResponse(
-      statusCode: response.statusCode,
-      response: response.body,
-    );
-  }
+  }) => _send('POST', path, headers: headers, body: body);
 
   @override
   Future<HttpResponse> postMultipart(
@@ -50,6 +35,7 @@ class HttpPackageHttpClient implements HttpClient {
     required MultipartFileData file,
   }) async {
     final request = http.MultipartRequest('POST', _resolve(path))
+      ..followRedirects = followRedirects
       ..headers.addAll({...?headers})
       ..files.add(
         http.MultipartFile.fromBytes(
@@ -72,29 +58,29 @@ class HttpPackageHttpClient implements HttpClient {
     String path, {
     Map<String, String>? headers,
     Object? body,
-  }) async {
-    final preparedBody = _prepareBody(body);
-    final response = await _client.put(
-      _resolve(path),
-      headers: {
-        if (preparedBody != null) 'Content-Type': 'application/json',
-        ...?headers,
-      },
-      body: preparedBody,
-    );
-
-    return HttpResponse(
-      statusCode: response.statusCode,
-      response: response.body,
-    );
-  }
+  }) => _send('PUT', path, headers: headers, body: body);
 
   @override
-  Future<HttpResponse> delete(
+  Future<HttpResponse> delete(String path, {Map<String, String>? headers}) =>
+      _send('DELETE', path, headers: headers);
+
+  Future<HttpResponse> _send(
+    String method,
     String path, {
     Map<String, String>? headers,
+    Object? body,
   }) async {
-    final response = await _client.delete(_resolve(path), headers: headers);
+    final preparedBody = _prepareBody(body);
+    final request = http.Request(method, _resolve(path))
+      ..followRedirects = followRedirects
+      ..headers.addAll({
+        if (preparedBody != null) 'Content-Type': 'application/json',
+        ...?headers,
+      });
+    if (preparedBody != null) request.body = preparedBody;
+    final response = await http.Response.fromStream(
+      await _client.send(request),
+    );
 
     return HttpResponse(
       statusCode: response.statusCode,

@@ -12,14 +12,28 @@ class BackgroundDownloadTransfer implements DownloadTransfer {
   BackgroundDownloadTransfer({
     required ErrorReporter errorReporter,
     BackgroundDownloadClient? client,
+    String? serverIdentifier,
     Duration missingTaskRecoveryDelay = const Duration(seconds: 5),
   }) : _errorReporter = errorReporter,
-       _client = client ?? BackgroundDownloadClientDefault(),
+       _client =
+           client ??
+           BackgroundDownloadClientDefault(group: _groupFor(serverIdentifier)),
+       _group = _groupFor(serverIdentifier),
+       _directoryPrefix = serverIdentifier == null
+           ? ''
+           : 'servers/$serverIdentifier/',
+       _taskPrefix = serverIdentifier == null ? '' : '$serverIdentifier-',
        _missingTaskRecoveryDelay = missingTaskRecoveryDelay;
 
   static const String transferGroup = 'offlineDownloads';
   static const String notificationGroup = 'offlineDownloadsNotification';
 
+  static String _groupFor(String? identifier) =>
+      identifier == null ? transferGroup : '$transferGroup-$identifier';
+
+  final String _group;
+  final String _directoryPrefix;
+  final String _taskPrefix;
   final ErrorReporter _errorReporter;
   final BackgroundDownloadClient _client;
   final Duration _missingTaskRecoveryDelay;
@@ -141,7 +155,7 @@ class BackgroundDownloadTransfer implements DownloadTransfer {
 
   @override
   Future<bool> cancel(String taskId) async {
-    final canceled = await _client.cancel(taskId);
+    final canceled = await _client.cancel('$_taskPrefix$taskId');
     await _addBreadcrumb(
       canceled
           ? 'Download transfer canceled'
@@ -166,7 +180,11 @@ class BackgroundDownloadTransfer implements DownloadTransfer {
 
   @override
   Future<bool> tasksFinished({String? ignoringTaskId}) {
-    return _client.tasksFinished(ignoringTaskId: ignoringTaskId);
+    return _client.tasksFinished(
+      ignoringTaskId: ignoringTaskId == null
+          ? null
+          : '$_taskPrefix$ignoringTaskId',
+    );
   }
 
   @override
@@ -185,14 +203,14 @@ class BackgroundDownloadTransfer implements DownloadTransfer {
 
   @override
   Future<DownloadTransferRecord?> getRecord(String taskId) async {
-    final record = await _client.getRecord(taskId);
+    final record = await _client.getRecord('$_taskPrefix$taskId');
 
     return record == null ? null : _fromPluginRecord(record);
   }
 
   @override
   Future<void> deleteRecord(String taskId) {
-    return _client.deleteRecord(taskId);
+    return _client.deleteRecord('$_taskPrefix$taskId');
   }
 
   @override
@@ -240,7 +258,7 @@ class BackgroundDownloadTransfer implements DownloadTransfer {
     final resolvedPath = path.normalize(
       path.join(
         baseDirectory,
-        destination.relativeDirectory,
+        '$_directoryPrefix${destination.relativeDirectory}',
         destination.filename,
       ),
     );
@@ -297,7 +315,7 @@ class BackgroundDownloadTransfer implements DownloadTransfer {
   }
 
   void _handlePluginUpdate(TaskUpdate update) {
-    if (_disposed || update.task.group != transferGroup) {
+    if (_disposed || update.task.group != _group) {
       return;
     }
     try {
@@ -359,13 +377,13 @@ class BackgroundDownloadTransfer implements DownloadTransfer {
     _validateDestination(task.destination);
 
     return DownloadTask(
-      taskId: task.id,
+      taskId: '$_taskPrefix${task.id}',
       url: task.remoteUri.toString(),
       filename: task.destination.filename,
       headers: task.headers,
-      directory: task.destination.relativeDirectory,
+      directory: '$_directoryPrefix${task.destination.relativeDirectory}',
       baseDirectory: BaseDirectory.applicationSupport,
-      group: transferGroup,
+      group: _group,
       updates: Updates.statusAndProgress,
       requiresWiFi: false,
       retries: 3,
@@ -383,21 +401,24 @@ class BackgroundDownloadTransfer implements DownloadTransfer {
 
   DownloadTransferTask _fromPluginTask(Task task) {
     if (task is! DownloadTask ||
-        task.baseDirectory != BaseDirectory.applicationSupport) {
+        task.baseDirectory != BaseDirectory.applicationSupport ||
+        !task.taskId.startsWith(_taskPrefix) ||
+        !task.directory.startsWith(_directoryPrefix)) {
       throw StateError('Unexpected task in the offline download group');
     }
 
     final decodedMetadata = _decodeMetadata(task.metaData);
+    final taskId = task.taskId.replaceFirst(_taskPrefix, '');
 
     return DownloadTransferTask(
-      id: task.taskId,
+      id: taskId,
       purpose: decodedMetadata.purpose,
       correlationId: decodedMetadata.correlationId.isEmpty
-          ? task.taskId
+          ? taskId
           : decodedMetadata.correlationId,
       remoteUri: Uri.parse(task.url),
       destination: DownloadTransferDestination(
-        relativeDirectory: task.directory,
+        relativeDirectory: task.directory.replaceFirst(_directoryPrefix, ''),
         filename: task.filename,
       ),
       displayName: task.displayName,
@@ -532,10 +553,14 @@ abstract interface class BackgroundDownloadClient {
 }
 
 class BackgroundDownloadClientDefault implements BackgroundDownloadClient {
-  BackgroundDownloadClientDefault({FileDownloader? downloader})
-    : _downloader = downloader ?? FileDownloader();
+  BackgroundDownloadClientDefault({
+    FileDownloader? downloader,
+    String group = BackgroundDownloadTransfer.transferGroup,
+  }) : _group = group,
+       _downloader = downloader ?? FileDownloader();
 
   final FileDownloader _downloader;
+  final String _group;
 
   @override
   Stream<TaskUpdate> get updates => _downloader.updates;
@@ -564,20 +589,19 @@ class BackgroundDownloadClientDefault implements BackgroundDownloadClient {
   @override
   void configureNotifications(DownloadTransferNotificationMessages messages) {
     _downloader.configureNotificationForGroup(
-      BackgroundDownloadTransfer.transferGroup,
+      _group,
       running: TaskNotification(messages.runningTitle, messages.runningBody),
       error: TaskNotification(messages.failedTitle, messages.failedBody),
       progressBar: true,
-      groupNotificationId: BackgroundDownloadTransfer.notificationGroup,
+      groupNotificationId: _group == BackgroundDownloadTransfer.transferGroup
+          ? BackgroundDownloadTransfer.notificationGroup
+          : _group,
     );
   }
 
   @override
   Future<void> start() async {
-    await _downloader.trackTasksInGroup(
-      BackgroundDownloadTransfer.transferGroup,
-      markDownloadedComplete: true,
-    );
+    await _downloader.trackTasksInGroup(_group, markDownloadedComplete: true);
     await _downloader.resumeFromBackground();
   }
 
@@ -606,40 +630,32 @@ class BackgroundDownloadClientDefault implements BackgroundDownloadClient {
 
   @override
   Future<bool> cancelAll() {
-    return _downloader.cancelAll(
-      group: BackgroundDownloadTransfer.transferGroup,
-    );
+    return _downloader.cancelAll(group: _group);
   }
 
   @override
   Future<bool> tasksFinished({String? ignoringTaskId}) {
     return _downloader.tasksFinished(
-      group: BackgroundDownloadTransfer.transferGroup,
+      group: _group,
       ignoreTaskId: ignoringTaskId,
     );
   }
 
   @override
   Future<List<Task>> getActiveTasks() {
-    return _downloader.allTasks(
-      group: BackgroundDownloadTransfer.transferGroup,
-    );
+    return _downloader.allTasks(group: _group);
   }
 
   @override
   Future<List<TaskRecord>> getRecords() {
-    return _downloader.database.allRecords(
-      group: BackgroundDownloadTransfer.transferGroup,
-    );
+    return _downloader.database.allRecords(group: _group);
   }
 
   @override
   Future<TaskRecord?> getRecord(String taskId) async {
     final record = await _downloader.database.recordForId(taskId);
 
-    return record?.group == BackgroundDownloadTransfer.transferGroup
-        ? record
-        : null;
+    return record?.group == _group ? record : null;
   }
 
   @override
@@ -652,16 +668,8 @@ class BackgroundDownloadClientDefault implements BackgroundDownloadClient {
     final result = await _downloader.rescheduleKilledTasks();
 
     return (
-      result.$1
-          .where(
-            (task) => task.group == BackgroundDownloadTransfer.transferGroup,
-          )
-          .toList(growable: false),
-      result.$2
-          .where(
-            (task) => task.group == BackgroundDownloadTransfer.transferGroup,
-          )
-          .toList(growable: false),
+      result.$1.where((task) => task.group == _group).toList(growable: false),
+      result.$2.where((task) => task.group == _group).toList(growable: false),
     );
   }
 }

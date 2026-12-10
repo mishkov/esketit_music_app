@@ -114,6 +114,41 @@ void main() {
       expect(update.task.correlationId, 'album-7');
     });
 
+    test(
+      'isolates a server’s transfer group, native task ID and file path',
+      () async {
+        final (:client, :transfer, errorReporter: _) = _createTransfer(
+          serverIdentifier: 'music-server',
+        );
+        final task = DownloadTransferTask(
+          id: 'offline-audio-1',
+          purpose: DownloadTransferPurpose.audio,
+          correlationId: '1',
+          remoteUri: Uri.parse('https://music.example.com/1.mp3'),
+          destination: const DownloadTransferDestination(
+            relativeDirectory: 'downloads/audio',
+            filename: '1.mp3',
+          ),
+          displayName: 'Track',
+          creationTime: DateTime.utc(2026, 8, 10),
+        );
+
+        await transfer.enqueue(task);
+        final pluginTask = client.enqueuedTasks.single;
+        expect(pluginTask.group, 'offlineDownloads-music-server');
+        expect(pluginTask.taskId, 'music-server-offline-audio-1');
+        expect(pluginTask.directory, 'servers/music-server/downloads/audio');
+
+        client.records = [TaskRecord(pluginTask, TaskStatus.complete, 1.0, 3)];
+        final record = (await transfer.getRecords()).single;
+        expect(record.task.id, task.id);
+        expect(
+          record.task.destination.relativeDirectory,
+          task.destination.relativeDirectory,
+        );
+      },
+    );
+
     test('ignores negative plugin progress sentinels', () async {
       final (:client, :transfer, errorReporter: _) = _createTransfer();
       await transfer.start(_notificationMessages);
@@ -201,12 +236,13 @@ void main() {
   _FakeErrorReporter errorReporter,
   BackgroundDownloadTransfer transfer,
 })
-_createTransfer() {
+_createTransfer({String? serverIdentifier}) {
   final client = _FakeBackgroundDownloadClient();
   final errorReporter = _FakeErrorReporter();
   final transfer = BackgroundDownloadTransfer(
     errorReporter: errorReporter,
     client: client,
+    serverIdentifier: serverIdentifier,
     missingTaskRecoveryDelay: Duration.zero,
   );
   addTearDown(() async {

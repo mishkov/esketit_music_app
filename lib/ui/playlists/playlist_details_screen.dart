@@ -1,6 +1,7 @@
 import 'package:esketit_music_app/domain/playlist.dart';
 import 'package:esketit_music_app/domain/track.dart';
 import 'package:esketit_music_app/l10n/app_localizations_build_context_extension.dart';
+import 'package:esketit_music_app/ui/settings/ios_server_app.dart';
 import 'package:esketit_music_app/ui/downloads/playlist_download_action.dart';
 import 'package:esketit_music_app/ui/playlists/playlist_editor_dialog.dart';
 import 'package:esketit_music_app/ui/playlists/playlist_header.dart';
@@ -49,7 +50,7 @@ class _PlaylistDetailsScreenState extends State<PlaylistDetailsScreen> {
           appBar: AppBar(
             title: Text(playlist?.name ?? l10n.playlistFallbackTitle),
             actions: [
-              if (_shareUriForPlaylist(playlist) != null)
+              if (_shareUriForPlaylist(context, playlist) != null)
                 IconButton(
                   tooltip: l10n.copyPlaylistLinkTooltip,
                   onPressed: () => _copyPlaylistLink(context, playlist!),
@@ -148,7 +149,7 @@ class _PlaylistDetailsScreenState extends State<PlaylistDetailsScreen> {
     BuildContext context,
     Playlist playlist,
   ) async {
-    final shareUri = _shareUriForPlaylist(playlist);
+    final shareUri = _shareUriForPlaylist(context, playlist);
     if (shareUri == null) {
       return;
     }
@@ -163,19 +164,21 @@ class _PlaylistDetailsScreenState extends State<PlaylistDetailsScreen> {
     ).showSnackBar(SnackBar(content: Text(context.l10n.playlistLinkCopied)));
   }
 
-  Uri? _shareUriForPlaylist(Playlist? playlist) {
+  Uri? _shareUriForPlaylist(BuildContext context, Playlist? playlist) {
     if (playlist == null) {
       return null;
     }
 
-    return switch (playlist.visibility) {
-      PlaylistVisibility.public => shareablePlaylistUri(
-        publicPlaylistRoutePath(playlist.id),
-      ),
+    final routePath = switch (playlist.visibility) {
+      PlaylistVisibility.public => publicPlaylistRoutePath(playlist.id),
       PlaylistVisibility.shared when playlist.shareToken != null =>
-        shareablePlaylistUri(sharedPlaylistRoutePath(playlist.shareToken!)),
+        sharedPlaylistRoutePath(playlist.shareToken!),
       _ => null,
     };
+    if (routePath == null) return null;
+
+    return context.read<ConnectedServer?>()?.shareUri(routePath) ??
+        shareablePlaylistUri(routePath);
   }
 
   Future<void> _deletePlaylist(BuildContext context, Playlist playlist) async {

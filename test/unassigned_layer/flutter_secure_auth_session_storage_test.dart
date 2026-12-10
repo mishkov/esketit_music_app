@@ -152,6 +152,30 @@ void main() {
     expect(keychain.values.keys, ['auth_session_v1']);
     expect(await storage.read(), testAuthSession());
   });
+
+  test(
+    'stores new server sessions without reading or clearing legacy credentials',
+    () async {
+      final keychain = _FakeKeychain()
+        ..values['auth_session_v1'] = jsonEncode(
+          testAuthResponse(suffix: 'legacy'),
+        )
+        ..values['auth_session_v2'] = jsonEncode(
+          testAuthResponse(suffix: 'original'),
+        );
+      final selected = FlutterSecureAuthSessionStorage(
+        secureStorage: keychain,
+        serverIdentifier: 'selected',
+      );
+
+      expect(await selected.read(), isNull);
+      expect(keychain.operations, ['read:auth_session_v2.selected']);
+      await selected.write(testAuthSession());
+      expect(await selected.read(), testAuthSession());
+      await selected.clear();
+      expect(keychain.values.keys, ['auth_session_v1', 'auth_session_v2']);
+    },
+  );
 }
 
 class _FakeKeychain extends FlutterSecureStorage {

@@ -50,6 +50,23 @@ void main() {
     expect(transport.requestedUris, [Uri.parse('/api/authors')]);
   });
 
+  test('disables redirect following for the selected server', () async {
+    final transport = _RecordingHttpClient(statusCode: 302);
+    final client = HttpPackageHttpClient(
+      baseUri: Uri.parse('https://music.example.com/api/'),
+      client: transport,
+      followRedirects: false,
+    );
+
+    final response = await client.post(
+      '/auth/login',
+      body: {'email': 'test@example.com'},
+    );
+
+    expect(transport.requests.single.followRedirects, isFalse);
+    expect(response.statusCode, 302);
+  });
+
   test('postMultipart sends multipart request with resolved URI', () async {
     final transport = _RecordingHttpClient(
       responseBody: 'uploaded',

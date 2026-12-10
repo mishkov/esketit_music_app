@@ -2,6 +2,8 @@ import 'package:esketit_music_app/l10n/app_localizations.dart';
 import 'package:esketit_music_app/l10n/app_localizations_build_context_extension.dart';
 import 'package:esketit_music_app/ui/settings/account_deletion_settings.dart';
 import 'package:esketit_music_app/ui/shared/screen_skeleton.dart';
+import 'package:esketit_music_app/ui/settings/ios_server_app.dart';
+import 'package:esketit_music_app/ui/settings/server_connection_screen.dart';
 import 'package:esketit_music_app/use_case/settings/app_locale.dart';
 import 'package:esketit_music_app/use_case/settings/app_theme_mode.dart';
 import 'package:esketit_music_app/use_case/settings/bloc/settings_bloc.dart';
@@ -15,6 +17,7 @@ class SettingsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final languageOptions = _LanguageOption.buildSupportedOptions();
     const themeOptions = _ThemeModeOption.supportedOptions;
+    final server = context.read<ConnectedServer?>();
 
     return ScreenSkeleton(
       appBar: AppBar(title: Text(context.l10n.settingsTitle)),
@@ -69,6 +72,22 @@ class SettingsScreen extends StatelessWidget {
                 onChanged: (value) =>
                     _onUseTrackAlbumCoverColorSchemeSeedChanged(context, value),
               ),
+              if (server != null)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.dns_outlined),
+                  title: Text(context.l10n.serverAddressLabel),
+                  subtitle: Text(server.webUri.toString()),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => ServerConnectionScreen(
+                        connect: server.connect,
+                        initialAddress: server.webUri.toString(),
+                      ),
+                    ),
+                  ),
+                ),
               const AccountDeletionSettings(),
             ],
           );

@@ -10,26 +10,34 @@ import 'package:path_provider/path_provider.dart';
 
 Future<DownloadsRuntime?> createDownloadsRuntime({
   required ErrorReporter errorReporter,
+  String? serverIdentifier,
 }) async {
   if (!Platform.isAndroid && !Platform.isIOS) {
     return null;
   }
 
   final applicationSupportDirectory = await getApplicationSupportDirectory();
+  final storageDirectory = serverIdentifier == null
+      ? applicationSupportDirectory
+      : await Directory(
+          path.join(
+            applicationSupportDirectory.path,
+            'servers',
+            serverIdentifier,
+          ),
+        ).create(recursive: true);
   final storage = await SqfliteDownloadsStorage.open(
-    databasePath: path.join(
-      applicationSupportDirectory.path,
-      'offline_downloads.sqlite',
-    ),
-    localPathResolver: (relativePath) => path.join(
-      applicationSupportDirectory.path,
-      path.normalize(relativePath),
-    ),
+    databasePath: path.join(storageDirectory.path, 'offline_downloads.sqlite'),
+    localPathResolver: (relativePath) =>
+        path.join(storageDirectory.path, path.normalize(relativePath)),
   );
 
   return DownloadsRuntime(
     storage: storage,
-    transfer: BackgroundDownloadTransfer(errorReporter: errorReporter),
+    transfer: BackgroundDownloadTransfer(
+      errorReporter: errorReporter,
+      serverIdentifier: serverIdentifier,
+    ),
     alertNotifications: FlutterLocalDownloadAlertNotifications(
       errorReporter: errorReporter,
     ),

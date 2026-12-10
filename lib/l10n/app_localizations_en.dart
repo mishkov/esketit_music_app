@@ -165,6 +165,52 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsTitle => 'Settings';
 
   @override
+  String get connectToServerTitle => 'Connect to server';
+
+  @override
+  String get serverPreviewModeButton => 'Preview mode';
+
+  @override
+  String get connectToServerInstructions =>
+      'Enter the HTTPS address of your Esketit Music server to open its music library.';
+
+  @override
+  String get serverRepositoryDescription =>
+      'Host your own music library with Esketit Music Server.';
+
+  @override
+  String get serverRepositoryButton => 'View server on GitHub';
+
+  @override
+  String get serverRepositoryOpenFailed => 'Couldn’t open GitHub. Try again.';
+
+  @override
+  String get serverAddressLabel => 'Server address';
+
+  @override
+  String get serverAddressHint => 'https://music.example.com';
+
+  @override
+  String get connectToServerButton => 'Connect';
+
+  @override
+  String get serverConnecting => 'Connecting…';
+
+  @override
+  String get serverInvalidAddress => 'Enter a valid HTTPS server address.';
+
+  @override
+  String get serverUnavailable =>
+      'Couldn’t connect to an Esketit Music server at this address. Check the address and try again.';
+
+  @override
+  String get serverSavingFailed => 'Couldn’t save this server. Try again.';
+
+  @override
+  String get serverStartupFailed =>
+      'Couldn’t open the app for this server. Try again.';
+
+  @override
   String get settingsLanguageLabel => 'Language';
 
   @override
