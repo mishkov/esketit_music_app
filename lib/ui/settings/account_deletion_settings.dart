@@ -7,11 +7,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 class AccountDeletionSettings extends StatelessWidget {
-  const AccountDeletionSettings({super.key});
+  const AccountDeletionSettings({this.showDeleteAction = true, super.key});
+
+  final bool showDeleteAction;
 
   @override
   Widget build(BuildContext context) {
-    final user = context.select((AuthBloc bloc) => bloc.state.session?.user);
+    final user = showDeleteAction
+        ? context.select((AuthBloc bloc) => bloc.state.session?.user)
+        : null;
     final state = context.watch<AccountDeletionCubit>().state;
     final localizations = context.l10n;
     final status = state.status;
@@ -28,7 +32,12 @@ class AccountDeletionSettings extends StatelessWidget {
             textColor: Theme.of(context).colorScheme.error,
             iconColor: Theme.of(context).colorScheme.error,
             enabled: !state.busy,
-            onTap: () => _deleteAccount(context, user.id),
+            onTap: () => confirmAccountDeletion(
+              context,
+              accountIdentifier: user.id,
+              isCurrentAccount: () =>
+                  context.read<AuthBloc>().state.session?.user.id == user.id,
+            ),
           ),
         if (state.hasReceipt)
           ListTile(
@@ -70,17 +79,19 @@ class AccountDeletionSettings extends StatelessWidget {
       ],
     );
   }
+}
 
-  Future<void> _deleteAccount(BuildContext context, int accountId) async {
-    final cubit = context.read<AccountDeletionCubit>();
-    final password = await showDialog<String>(
-      context: context,
-      builder: (_) => const AccountDeletionDialog(),
-    );
-    if (context.mounted &&
-        password != null &&
-        context.read<AuthBloc>().state.session?.user.id == accountId) {
-      await cubit.request(accountId, password);
-    }
+Future<void> confirmAccountDeletion(
+  BuildContext context, {
+  required int accountIdentifier,
+  required bool Function() isCurrentAccount,
+}) async {
+  final cubit = context.read<AccountDeletionCubit>();
+  final password = await showDialog<String>(
+    context: context,
+    builder: (_) => const AccountDeletionDialog(),
+  );
+  if (context.mounted && password != null && isCurrentAccount()) {
+    await cubit.request(accountIdentifier, password);
   }
 }

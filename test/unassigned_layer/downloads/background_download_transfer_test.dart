@@ -5,6 +5,11 @@ import 'package:background_downloader/background_downloader.dart';
 import 'package:esketit_music_app/errors/error_reporter/app_error.dart';
 import 'package:esketit_music_app/errors/error_reporter/breadcrumb.dart';
 import 'package:esketit_music_app/errors/error_reporter/error_reporter.dart';
+import 'package:esketit_music_app/esketit_rest_api/privacy_policy/esketit_rest_api_privacy_policy_repository.dart';
+import 'package:esketit_music_app/esketit_rest_api/privacy_policy/privacy_policy_media_client.dart';
+import 'package:esketit_music_app/use_case/auth/auth_repository.dart';
+import 'package:esketit_music_app/use_case/privacy_policy/privacy_policy.dart';
+import 'package:esketit_music_app/use_case/privacy_policy/privacy_policy_consent.dart';
 import 'package:esketit_music_app/unassigned_layer/downloads/background_download_transfer.dart';
 import 'package:esketit_music_app/use_case/downloads/download_transfer.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -90,6 +95,93 @@ void main() {
         'metadata': {'albumId': '7'},
       });
     });
+
+    test(
+      'background media waits for acceptance and requeues a 428 with new headers',
+      () async {
+        var version = 1;
+        int? acceptedVersion;
+        final server = Uri.parse('https://example.test/api/');
+        final consent = PrivacyPolicyConsent(
+          resolveAccount: () async => null,
+          fetchPolicy: (_) async => PrivacyPolicy(
+            version: version,
+            markdown: 'Policy',
+            effectiveAt: DateTime.utc(2026),
+            publicUri: server.resolve('/privacy-policy/$version'),
+            acceptedAt: null,
+          ),
+          acceptPolicy: (_, _) async => fail('Guest consent is local'),
+          readGuestVersion: () async => acceptedVersion,
+          saveGuestVersion: (version) async => acceptedVersion = version,
+          recordBreadcrumb: (_) {},
+        );
+        addTearDown(consent.close);
+        final media = PrivacyPolicyMediaClient(
+          baseUri: server,
+          get:
+              (
+                _, {
+                required headers,
+                required followRedirects,
+                required head,
+              }) async => fail('The native downloader owns the transfer'),
+          sessions: DelegatingAuthSessionRefresher(),
+          consent: consent,
+        );
+        final (:client, :transfer, errorReporter: _) = _createTransfer(
+          consent: consent,
+          mediaClient: media,
+        );
+        await transfer.start(_notificationMessages);
+        final enqueue = transfer.enqueue(
+          DownloadTransferTask(
+            id: 'song-1',
+            purpose: DownloadTransferPurpose.audio,
+            correlationId: '1',
+            remoteUri: server.resolve('songs/track.mp3'),
+            destination: const DownloadTransferDestination(
+              relativeDirectory: 'offline/audio',
+              filename: 'track.mp3',
+            ),
+            displayName: 'Track',
+            creationTime: DateTime.utc(2026),
+          ),
+        );
+        await consent.check();
+        expect(client.enqueuedTasks, isEmpty);
+        await consent.agree(consent.state.policy!);
+        expect(await enqueue, isTrue);
+        final original = client.enqueuedTasks.single;
+        expect(original.headers[privacyPolicyVersionHeader], '1');
+
+        version = 2;
+        final nextAgreement = consent.stream.firstWhere(
+          (state) => state.status == PrivacyPolicyStatus.agreementRequired,
+        );
+        client.addUpdate(
+          TaskStatusUpdate(
+            original,
+            TaskStatus.failed,
+            null,
+            '{"code":"privacy_policy_acceptance_required"}',
+            null,
+            428,
+          ),
+        );
+        await nextAgreement;
+        expect(client.enqueuedTasks, hasLength(1));
+        await consent.agree(consent.state.policy!);
+        await Future<void>.delayed(Duration.zero);
+        expect(
+          client.enqueuedTasks.map(
+            (task) => task.headers[privacyPolicyVersionHeader],
+          ),
+          ['1', '2'],
+        );
+        expect(client.enqueuedTasks.last.taskId, original.taskId);
+      },
+    );
 
     test('maps file-system failure without exposing plugin types', () async {
       final (:client, :transfer, errorReporter: _) = _createTransfer();
@@ -236,7 +328,11 @@ void main() {
   _FakeErrorReporter errorReporter,
   BackgroundDownloadTransfer transfer,
 })
-_createTransfer({String? serverIdentifier}) {
+_createTransfer({
+  String? serverIdentifier,
+  PrivacyPolicyConsent? consent,
+  PrivacyPolicyMediaClient? mediaClient,
+}) {
   final client = _FakeBackgroundDownloadClient();
   final errorReporter = _FakeErrorReporter();
   final transfer = BackgroundDownloadTransfer(
@@ -244,6 +340,8 @@ _createTransfer({String? serverIdentifier}) {
     client: client,
     serverIdentifier: serverIdentifier,
     missingTaskRecoveryDelay: Duration.zero,
+    consent: consent,
+    mediaClient: mediaClient,
   );
   addTearDown(() async {
     await transfer.dispose();

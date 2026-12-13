@@ -23,6 +23,9 @@ import 'esketit_rest_api/auth/optionally_authenticated_http_client_proxy.dart';
 import 'esketit_rest_api/catalog/esketit_rest_api_catalog_storage.dart';
 import 'esketit_rest_api/esketit_server_connection_check.dart';
 import 'esketit_rest_api/player/esketit_rest_api_autoplay_storage.dart';
+import 'esketit_rest_api/privacy_policy/esketit_rest_api_privacy_policy_repository.dart';
+import 'esketit_rest_api/privacy_policy/privacy_policy_http_client.dart';
+import 'esketit_rest_api/privacy_policy/privacy_policy_media_client.dart';
 import 'esketit_rest_api/playlists/esketit_rest_api_playlists_storage.dart';
 import 'esketit_rest_api/tracks/esketit_rest_api_lyrics_storage.dart';
 import 'esketit_rest_api/tracks/esketit_rest_api_tracks_storage.dart';
@@ -58,6 +61,8 @@ import 'use_case/downloads/download_transfer.dart';
 import 'use_case/lyrics/bloc/lyrics_bloc.dart';
 import 'use_case/lyrics/cache_first_lyrics_storage.dart';
 import 'use_case/player/bloc/player_bloc.dart';
+import 'use_case/privacy_policy/privacy_policy_consent.dart';
+import 'use_case/privacy_policy/remote_media.dart';
 import 'use_case/playlists/bloc/playlists_bloc.dart';
 import 'use_case/playlists/playlists_storage.dart';
 import 'use_case/settings/app_locale.dart';
@@ -175,7 +180,10 @@ Future<void> _runEsketitApp(ErrorReporter errorReporter) async {
 Future<void> _verifyServerConnection(Uri server) async {
   final client = HttpPackageHttpClient(baseUri: server, followRedirects: false);
   try {
-    await verifyEsketitServer(client).timeout(const Duration(seconds: 10));
+    await verifyEsketitServer(
+      client,
+      server,
+    ).timeout(const Duration(seconds: 10));
   } finally {
     client.close();
   }
@@ -212,11 +220,71 @@ Future<ConnectedApp> _openEsketitApp({
       await settingsStorage.getFullscreenPlayerInactiveControls() ??
       FullscreenPlayerInactiveControls.defaults;
   final packageInfo = await PackageInfo.fromPlatform();
+  final unauthenticatedHttpClient = HttpPackageHttpClient(
+    baseUri: baseUri,
+    followRedirects: !usesSelectedServer,
+  );
+  final sessionRefresher = DelegatingAuthSessionRefresher();
+  final policyRepository = EsketitRestApiPrivacyPolicyRepository(
+    client: unauthenticatedHttpClient,
+    sessions: sessionRefresher,
+    baseUri: baseUri,
+  );
+  final guestPrivacyPolicyKey =
+      'privacy_policy_version.${Uri.base.resolveUri(baseUri)}';
+  final privacyPolicyConsent = PrivacyPolicyConsent(
+    resolveAccount: () async =>
+        (await sessionRefresher.refreshSession().timeout(
+          const Duration(seconds: 15),
+        ))?.user.id,
+    fetchPolicy: (account) =>
+        policyRepository.fetch(account).timeout(const Duration(seconds: 30)),
+    acceptPolicy: (account, version) => policyRepository
+        .accept(account, version)
+        .timeout(const Duration(seconds: 30)),
+    readGuestVersion: () async => int.tryParse(
+      await keyValueStorage.getString(guestPrivacyPolicyKey) ?? '',
+    ),
+    saveGuestVersion: (version) =>
+        keyValueStorage.setString(guestPrivacyPolicyKey, version.toString()),
+    recordBreadcrumb: (message) =>
+        unawaited(errorReporter.addBreadcrumb(Breadcrumb(message: message))),
+  );
+  final ordinaryHttpClient = PrivacyPolicyHttpClient(
+    client: unauthenticatedHttpClient,
+    consent: privacyPolicyConsent,
+    sessions: sessionRefresher,
+  );
+  final authRepository = EsketitRestApiAuthRepository(
+    unauthenticatedHttpClient: unauthenticatedHttpClient,
+    registrationHttpClient: ordinaryHttpClient,
+    authenticatedHttpClient: AuthenticatedHttpClientProxy(
+      httpClient: ordinaryHttpClient,
+      sessionRefresher: sessionRefresher,
+    ),
+    sessionStorage: FlutterSecureAuthSessionStorage(
+      serverIdentifier: serverIdentifier,
+    ),
+    errorReporter: errorReporter,
+  );
+  sessionRefresher.setDelegate(authRepository);
+  final accountChanges = authRepository.accountChanges.listen(
+    privacyPolicyConsent.accountChanged,
+  );
+  final mediaClient = PrivacyPolicyMediaClient(
+    baseUri: baseUri,
+    get: unauthenticatedHttpClient.open,
+    sessions: authRepository,
+    consent: privacyPolicyConsent,
+  );
+
   DownloadsRuntime? downloadsRuntime;
   try {
     downloadsRuntime = await createDownloadsRuntime(
       errorReporter: errorReporter,
       serverIdentifier: serverIdentifier,
+      consent: privacyPolicyConsent,
+      mediaClient: mediaClient,
     );
   } catch (error, stackTrace) {
     await errorReporter.reportError(
@@ -228,29 +296,16 @@ Future<ConnectedApp> _openEsketitApp({
     );
   }
 
-  final unauthenticatedHttpClient = HttpPackageHttpClient(
-    baseUri: baseUri,
-    followRedirects: !usesSelectedServer,
-  );
-  final sessionRefresher = DelegatingAuthSessionRefresher();
-  final authRepository = EsketitRestApiAuthRepository(
-    unauthenticatedHttpClient: unauthenticatedHttpClient,
-    authenticatedHttpClient: AuthenticatedHttpClientProxy(
-      httpClient: unauthenticatedHttpClient,
-      sessionRefresher: sessionRefresher,
-    ),
-    sessionStorage: FlutterSecureAuthSessionStorage(
-      serverIdentifier: serverIdentifier,
-    ),
-    errorReporter: errorReporter,
-  );
-  sessionRefresher.setDelegate(authRepository);
   final authenticatedHttpClient = AuthenticatedHttpClientProxy(
-    httpClient: unauthenticatedHttpClient,
+    httpClient: ordinaryHttpClient,
     sessionRefresher: authRepository,
   );
   final accountDeletionRepository = EsketitRestApiAccountDeletionRepository(
-    authenticated: authenticatedHttpClient,
+    authenticated: AuthenticatedHttpClientProxy(
+      httpClient: unauthenticatedHttpClient,
+      sessionRefresher: authRepository,
+      throwOnForbidden: false,
+    ),
     unauthenticated: unauthenticatedHttpClient,
   );
   const receiptStorage = FlutterSecureStorage();
@@ -263,8 +318,9 @@ Future<ConnectedApp> _openEsketitApp({
   );
   final optionallyAuthenticatedHttpClient =
       OptionallyAuthenticatedHttpClientProxy(
-        httpClient: unauthenticatedHttpClient,
+        httpClient: ordinaryHttpClient,
         sessionRefresher: authRepository,
+        fallbackToGuest: false,
       );
   final catalogStorage = EsketitRestApiCatalogStorage(
     httpClient: optionallyAuthenticatedHttpClient,
@@ -310,8 +366,9 @@ Future<ConnectedApp> _openEsketitApp({
     ),
   )..start();
 
-  final player = createAudioPlayer(
+  final player = await createAudioPlayer(
     baseUri: baseUri,
+    mediaClient: mediaClient,
     downloadedLibraryStorage: downloadsRuntime?.storage,
   );
   final playerBloc = PlayerBloc(
@@ -370,6 +427,7 @@ Future<ConnectedApp> _openEsketitApp({
         ),
       ),
       RepositoryProvider<AuthRepository>.value(value: authRepository),
+      RepositoryProvider<RemoteMediaLoader>.value(value: mediaClient.load),
       RepositoryProvider<ErrorReporter>.value(value: errorReporter),
       RepositoryProvider<CatalogStorage>.value(value: catalogStorage),
       RepositoryProvider<TracksStorage>.value(value: tracksStorage),
@@ -380,6 +438,7 @@ Future<ConnectedApp> _openEsketitApp({
     ],
     child: MultiBlocProvider(
       providers: [
+        BlocProvider<PrivacyPolicyConsent>.value(value: privacyPolicyConsent),
         BlocProvider(
           create: (context) => AgentInboxBloc(
             repository: agentRepository,
@@ -471,11 +530,16 @@ Future<ConnectedApp> _openEsketitApp({
 
   return (
     content: content,
+    stopRequests: privacyPolicyConsent.stop,
     close: () async {
+      privacyPolicyConsent.stop();
       try {
+        await accountChanges.cancel();
+        await privacyPolicyConsent.close();
         await player.stop();
         await playerBloc.close();
         await player.dispose();
+        await downloadsRuntime?.transfer.cancelAll();
         await downloadsBloc.close();
         await analyticsCollector.dispose();
         await authRepository.close();

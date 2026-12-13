@@ -17,6 +17,7 @@ class AuthSessionPersistence {
   final AuthSessionStorage _storage;
   final AuthSessionDiagnostics _diagnostics;
   final _changes = StreamController<AuthSession?>.broadcast();
+  final _accountChanges = StreamController<int?>.broadcast();
   Future<void> _storageOperation = Future<void>.value();
   AuthSession? _session;
   bool _loaded = false;
@@ -34,6 +35,7 @@ class AuthSessionPersistence {
 
   AuthSession? get current => _session;
   Stream<AuthSession?> get changes => _changes.stream;
+  Stream<int?> get accountChanges => _accountChanges.stream;
   Map<String, Object?> get diagnosticContext => {
     'hasSession': _session != null,
     'storageLoaded': _loaded,
@@ -95,6 +97,7 @@ class AuthSessionPersistence {
 
   void _replace(AuthSession? session) {
     if (_closed) return;
+    final previousAccountIdentifier = _session?.user.id;
     _session = session;
     _loaded = true;
     _pending = true;
@@ -102,6 +105,10 @@ class AuthSessionPersistence {
     _writeFailures = 0;
     _retryTimer?.cancel();
     _changes.add(session);
+    final accountIdentifier = session?.user.id;
+    if (previousAccountIdentifier != accountIdentifier) {
+      _accountChanges.add(accountIdentifier);
+    }
   }
 
   Future<void> flush() => _enqueue(_flush);
@@ -159,5 +166,6 @@ class AuthSessionPersistence {
     _retryTimer?.cancel();
     await _storageOperation;
     await _changes.close();
+    await _accountChanges.close();
   }
 }

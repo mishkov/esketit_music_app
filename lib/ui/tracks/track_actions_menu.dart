@@ -1,3 +1,4 @@
+import 'package:esketit_music_app/use_case/privacy_policy/remote_media.dart';
 import 'package:esketit_music_app/domain/track.dart';
 import 'package:esketit_music_app/l10n/app_localizations_build_context_extension.dart';
 import 'package:esketit_music_app/ui/catalog/catalog_screen_helpers.dart';
@@ -116,7 +117,10 @@ class _TrackActionsMenuState extends State<TrackActionsMenu> {
     });
 
     try {
-      await saveTrackToDownloads(widget.track);
+      await saveTrackToDownloads(
+        widget.track,
+        context.read<RemoteMediaLoader>(),
+      );
     } catch (_) {
       if (!context.mounted) {
         return;

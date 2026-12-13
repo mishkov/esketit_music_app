@@ -5,7 +5,10 @@ import 'dart:io';
 import 'package:background_downloader/background_downloader.dart';
 import 'package:esketit_music_app/errors/error_reporter/breadcrumb.dart';
 import 'package:esketit_music_app/errors/error_reporter/error_reporter.dart';
+import 'package:esketit_music_app/esketit_rest_api/privacy_policy/esketit_rest_api_privacy_policy_repository.dart';
+import 'package:esketit_music_app/esketit_rest_api/privacy_policy/privacy_policy_media_client.dart';
 import 'package:esketit_music_app/use_case/downloads/download_transfer.dart';
+import 'package:esketit_music_app/use_case/privacy_policy/privacy_policy_consent.dart';
 import 'package:path/path.dart' as path;
 
 class BackgroundDownloadTransfer implements DownloadTransfer {
@@ -13,8 +16,12 @@ class BackgroundDownloadTransfer implements DownloadTransfer {
     required ErrorReporter errorReporter,
     BackgroundDownloadClient? client,
     String? serverIdentifier,
+    PrivacyPolicyConsent? consent,
+    PrivacyPolicyMediaClient? mediaClient,
     Duration missingTaskRecoveryDelay = const Duration(seconds: 5),
   }) : _errorReporter = errorReporter,
+       _consent = consent,
+       _mediaClient = mediaClient,
        _client =
            client ??
            BackgroundDownloadClientDefault(group: _groupFor(serverIdentifier)),
@@ -25,11 +32,20 @@ class BackgroundDownloadTransfer implements DownloadTransfer {
        _taskPrefix = serverIdentifier == null ? '' : '$serverIdentifier-',
        _missingTaskRecoveryDelay = missingTaskRecoveryDelay;
 
+  static const _ownerKey = 'privacyPolicyDownloadOwner';
+  static const _versionKey = 'privacyPolicyDownloadVersion';
+  static const _retriedKey = 'privacyPolicyDownloadRetried';
+
   static const String transferGroup = 'offlineDownloads';
   static const String notificationGroup = 'offlineDownloadsNotification';
 
   static String _groupFor(String? identifier) =>
       identifier == null ? transferGroup : '$transferGroup-$identifier';
+
+  final PrivacyPolicyConsent? _consent;
+  final PrivacyPolicyMediaClient? _mediaClient;
+  StreamSubscription<PrivacyPolicyState>? _consentSubscription;
+  String? _checkedOwner;
 
   final String _group;
   final String _directoryPrefix;
@@ -100,6 +116,11 @@ class BackgroundDownloadTransfer implements DownloadTransfer {
 
       _client.configureNotifications(messages);
       await _client.start();
+      final consent = _consent;
+      if (consent != null) {
+        _consentSubscription = consent.stream.listen(_onConsentChange);
+        _onConsentChange(consent.state);
+      }
       _backgroundResumeCompletedAt = DateTime.now();
       await _addBreadcrumb('Download transfer started');
     } catch (_) {
@@ -138,7 +159,7 @@ class BackgroundDownloadTransfer implements DownloadTransfer {
 
   @override
   Future<bool> enqueue(DownloadTransferTask task) async {
-    final enqueued = await _client.enqueue(_toPluginTask(task));
+    final enqueued = await _enqueueWithConsent(task);
     await _addBreadcrumb(
       enqueued
           ? 'Download transfer enqueued'
@@ -151,6 +172,99 @@ class BackgroundDownloadTransfer implements DownloadTransfer {
     );
 
     return enqueued;
+  }
+
+  Future<bool> _enqueueWithConsent(
+    DownloadTransferTask task, {
+    bool retry = false,
+    bool refreshSession = false,
+  }) async {
+    final consent = _consent;
+    final mediaClient = _mediaClient;
+    final pluginTask = _toPluginTask(task);
+    if (consent == null || mediaClient == null) {
+      return _client.enqueue(pluginTask);
+    }
+
+    try {
+      return await consent.run((access) async {
+        final owner = _owner(access.accountIdentifier);
+        final previousOwner = task.metadata[_ownerKey];
+        if (previousOwner != null && previousOwner != owner) return false;
+        final headers = await mediaClient.headersFor(
+          task.remoteUri,
+          access,
+          forceRefresh: refreshSession,
+        );
+        access.ensureCurrent();
+        if (_disposed) return false;
+
+        final usesPolicy = mediaClient.isServerMedia(task.remoteUri);
+        final enqueued = await _client.enqueue(
+          pluginTask.copyWith(
+            headers: {..._withoutPolicyHeaders(task.headers), ...headers},
+            retries: usesPolicy ? 0 : null,
+            retriesRemaining: usesPolicy ? 0 : null,
+            metaData: _encodeTaskMetadata(task, {
+              _ownerKey: owner,
+              _versionKey: access.version.toString(),
+              if (retry) _retriedKey: 'true',
+            }),
+          ),
+        );
+        try {
+          access.ensureCurrent();
+        } on PrivacyPolicyScopeChanged {
+          if (enqueued) await _client.cancel(pluginTask.taskId);
+          rethrow;
+        }
+
+        return enqueued;
+      }, requiresAcceptance: (_) => false);
+    } on PrivacyPolicyScopeChanged {
+      return false;
+    }
+  }
+
+  static String _owner(int? accountIdentifier) =>
+      accountIdentifier?.toString() ?? 'guest';
+
+  static Map<String, String> _withoutPolicyHeaders(
+    Map<String, String> headers,
+  ) => {
+    for (final entry in headers.entries)
+      if (!{
+        'authorization',
+        privacyPolicyVersionHeader.toLowerCase(),
+      }.contains(entry.key.toLowerCase()))
+        entry.key: entry.value,
+  };
+
+  void _onConsentChange(PrivacyPolicyState state) {
+    final owner = _owner(state.accountIdentifier);
+    if (_checkedOwner == owner ||
+        (_checkedOwner == null &&
+            state.status == PrivacyPolicyStatus.checking)) {
+      return;
+    }
+    _checkedOwner = owner;
+    unawaited(_cancelPreviousOwnerTasks(owner));
+  }
+
+  Future<void> _cancelPreviousOwnerTasks(String owner) async {
+    try {
+      for (final task in await _client.getActiveTasks()) {
+        if (_disposed || _checkedOwner != owner) return;
+        final taskOwner = _fromPluginTask(task).metadata[_ownerKey];
+        if (taskOwner != null && taskOwner != owner) {
+          await _client.cancel(task.taskId);
+        }
+      }
+    } catch (_) {
+      await _addBreadcrumb(
+        'Could not cancel downloads from the previous session',
+      );
+    }
   }
 
   @override
@@ -226,7 +340,9 @@ class BackgroundDownloadTransfer implements DownloadTransfer {
     if (remainingDelay > Duration.zero) {
       await Future<void>.delayed(remainingDelay);
     }
-    final result = await _client.rescheduleMissingTasks();
+    final result = _consent == null
+        ? await _client.rescheduleMissingTasks()
+        : await _rescheduleWithConsent();
     final rescheduledTasks = result.$1
         .map(_fromPluginTask)
         .toList(growable: false);
@@ -245,6 +361,25 @@ class BackgroundDownloadTransfer implements DownloadTransfer {
       rescheduledTasks: rescheduledTasks,
       failedToRescheduleTasks: failedToRescheduleTasks,
     );
+  }
+
+  Future<(List<Task>, List<Task>)> _rescheduleWithConsent() async {
+    final activeIdentifiers = (await _client.getActiveTasks())
+        .map((task) => task.taskId)
+        .toSet();
+    final recovered = <Task>[];
+    final failed = <Task>[];
+    for (final record in await _client.getRecords()) {
+      if (_mapStatus(record.status).isFinal ||
+          record.status == TaskStatus.paused ||
+          activeIdentifiers.contains(record.taskId)) {
+        continue;
+      }
+      final scheduled = await _enqueueWithConsent(_fromPluginTask(record.task));
+      (scheduled ? recovered : failed).add(record.task);
+    }
+
+    return (recovered, failed);
   }
 
   @override
@@ -309,6 +444,7 @@ class BackgroundDownloadTransfer implements DownloadTransfer {
       return;
     }
     _disposed = true;
+    await _consentSubscription?.cancel();
     await _pluginUpdatesSubscription?.cancel();
     _pluginUpdatesSubscription = null;
     await _updatesController.close();
@@ -321,15 +457,8 @@ class BackgroundDownloadTransfer implements DownloadTransfer {
     try {
       switch (update) {
         case TaskStatusUpdate():
-          _updatesController.add(
-            DownloadTransferStatusUpdate(
-              task: _fromPluginTask(update.task),
-              status: _mapStatus(update.status),
-              exception: _mapException(update.exception),
-              responseStatusCode: update.responseStatusCode,
-              mimeType: update.mimeType,
-            ),
-          );
+          final task = _fromPluginTask(update.task);
+          if (!_handleRejectedDownload(update, task)) _emitStatus(update, task);
         case TaskProgressUpdate() when update.progress >= 0:
           _updatesController.add(
             DownloadTransferProgressUpdate(
@@ -358,6 +487,72 @@ class BackgroundDownloadTransfer implements DownloadTransfer {
         ),
       );
     }
+  }
+
+  bool _handleRejectedDownload(
+    TaskStatusUpdate update,
+    DownloadTransferTask task,
+  ) {
+    final consent = _consent;
+    if (consent == null ||
+        update.status != TaskStatus.failed ||
+        _mediaClient?.isServerMedia(task.remoteUri) != true) {
+      return false;
+    }
+    final version = int.tryParse(task.metadata[_versionKey] ?? '');
+    if (version == null) return false;
+    final statusCode =
+        update.responseStatusCode ??
+        _mapException(update.exception)?.httpResponseStatusCode;
+    final requiresPolicy = privacyPolicyAcceptanceRequired(
+      statusCode,
+      update.responseBody,
+    );
+    final owner = task.metadata[_ownerKey];
+    if (owner != _owner(consent.state.accountIdentifier)) return false;
+    final expiredSession = statusCode == 401 && owner != 'guest';
+    if (requiresPolicy) consent.requireRecheck(version);
+    if ((!requiresPolicy && !expiredSession) ||
+        task.metadata[_retriedKey] == 'true') {
+      return false;
+    }
+
+    unawaited(
+      _retryRejectedDownload(update, task, refreshSession: expiredSession),
+    );
+
+    return true;
+  }
+
+  Future<void> _retryRejectedDownload(
+    TaskStatusUpdate update,
+    DownloadTransferTask task, {
+    required bool refreshSession,
+  }) async {
+    try {
+      if (await _enqueueWithConsent(
+        task,
+        retry: true,
+        refreshSession: refreshSession,
+      )) {
+        return;
+      }
+    } catch (_) {
+      await _addBreadcrumb('Download could not be replayed');
+    }
+    if (!_disposed) _emitStatus(update, task);
+  }
+
+  void _emitStatus(TaskStatusUpdate update, DownloadTransferTask task) {
+    _updatesController.add(
+      DownloadTransferStatusUpdate(
+        task: task,
+        status: _mapStatus(update.status),
+        exception: _mapException(update.exception),
+        responseStatusCode: update.responseStatusCode,
+        mimeType: update.mimeType,
+      ),
+    );
   }
 
   void _handlePluginStreamError(Object error, StackTrace stackTrace) {
@@ -389,15 +584,20 @@ class BackgroundDownloadTransfer implements DownloadTransfer {
       retries: 3,
       allowPause: false,
       priority: 5,
-      metaData: jsonEncode({
-        'purpose': task.purpose.name,
-        'correlationId': task.correlationId,
-        'metadata': task.metadata,
-      }),
+      metaData: _encodeTaskMetadata(task, const {}),
       displayName: task.displayName,
       creationTime: task.creationTime,
     );
   }
+
+  String _encodeTaskMetadata(
+    DownloadTransferTask task,
+    Map<String, String> metadata,
+  ) => jsonEncode({
+    'purpose': task.purpose.name,
+    'correlationId': task.correlationId,
+    'metadata': {...task.metadata, ...metadata},
+  });
 
   DownloadTransferTask _fromPluginTask(Task task) {
     if (task is! DownloadTask ||
@@ -423,7 +623,9 @@ class BackgroundDownloadTransfer implements DownloadTransfer {
       ),
       displayName: task.displayName,
       creationTime: task.creationTime,
-      headers: Map.unmodifiable(task.headers),
+      headers: Map.unmodifiable(
+        _consent == null ? task.headers : _withoutPolicyHeaders(task.headers),
+      ),
       metadata: Map.unmodifiable(decodedMetadata.metadata),
     );
   }

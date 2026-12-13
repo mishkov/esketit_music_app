@@ -1,6 +1,7 @@
 import 'package:esketit_music_app/l10n/app_localizations.dart';
 import 'package:esketit_music_app/l10n/app_localizations_build_context_extension.dart';
 import 'package:esketit_music_app/ui/settings/account_deletion_settings.dart';
+import 'package:esketit_music_app/ui/settings/legal_screen.dart';
 import 'package:esketit_music_app/ui/shared/screen_skeleton.dart';
 import 'package:esketit_music_app/ui/settings/ios_server_app.dart';
 import 'package:esketit_music_app/ui/settings/server_connection_screen.dart';
@@ -88,6 +89,15 @@ class SettingsScreen extends StatelessWidget {
                     ),
                   ),
                 ),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.gavel_outlined),
+                title: Text(context.l10n.legalTitle),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(builder: (_) => const LegalScreen()),
+                ),
+              ),
               const AccountDeletionSettings(),
             ],
           );

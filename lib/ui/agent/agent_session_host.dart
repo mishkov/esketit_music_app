@@ -5,6 +5,7 @@ import 'package:esketit_music_app/ui/agent/agent_access_scope.dart';
 import 'package:esketit_music_app/ui/esketit_app.dart';
 import 'package:esketit_music_app/use_case/agent/bloc/agent_inbox_bloc.dart';
 import 'package:esketit_music_app/use_case/auth/bloc/auth_bloc.dart';
+import 'package:esketit_music_app/use_case/privacy_policy/privacy_policy_consent.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -40,6 +41,10 @@ class _AgentSessionHostState extends State<AgentSessionHost> {
 
   void _openPending() {
     final identifier = _pendingConversation;
+    final consent = context.read<PrivacyPolicyConsent?>();
+    if (consent != null && consent.state.status != PrivacyPolicyStatus.ready) {
+      return;
+    }
     if (identifier == null ||
         !context.read<AgentInboxBloc>().state.canUseAgent) {
       return;
@@ -64,6 +69,14 @@ class _AgentSessionHostState extends State<AgentSessionHost> {
         allowed: allowed,
         child: MultiBlocListener(
           listeners: [
+            if (context.read<PrivacyPolicyConsent?>() case final consent?)
+              BlocListener<PrivacyPolicyConsent, PrivacyPolicyState>(
+                bloc: consent,
+                listenWhen: (previous, current) =>
+                    previous.status != current.status &&
+                    current.status == PrivacyPolicyStatus.ready,
+                listener: (_, _) => _openPending(),
+              ),
             BlocListener<AuthBloc, AuthState>(
               listenWhen: (previous, current) =>
                   previous.session != current.session,

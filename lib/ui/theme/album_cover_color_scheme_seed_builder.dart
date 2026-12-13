@@ -4,7 +4,10 @@ import 'dart:ui' as ui;
 import 'package:esketit_music_app/ui/theme/album_cover_average_color.dart';
 import 'package:esketit_music_app/ui/theme/album_cover_average_color_calculator.dart';
 import 'package:esketit_music_app/ui/theme/uri_image_provider.dart';
+import 'package:esketit_music_app/ui/shared/remote_media_image_provider.dart';
+import 'package:esketit_music_app/use_case/privacy_policy/remote_media.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 class AlbumCoverColorSchemeSeedBuilder extends StatefulWidget {
   const AlbumCoverColorSchemeSeedBuilder({
@@ -106,10 +109,14 @@ class _AlbumCoverColorSchemeSeedBuilderState
   }
 
   Future<Color?> _calculateAverageColor(Uri albumCoverUri) async {
+    final loader = context.read<RemoteMediaLoader?>();
+    final provider = loader == null || albumCoverUri.scheme == 'file'
+        ? imageProviderForUri(albumCoverUri)
+        : RemoteMediaImageProvider(albumCoverUri, loader);
     final imageProvider = ResizeImage.resizeIfNeeded(
       _decodeSize,
       _decodeSize,
-      imageProviderForUri(albumCoverUri),
+      provider,
     );
     final imageInfo = await _resolveImage(imageProvider);
     try {

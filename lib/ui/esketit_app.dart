@@ -23,12 +23,14 @@ import 'package:esketit_music_app/ui/downloads/downloaded_playlists_screen.dart'
 import 'package:esketit_music_app/ui/downloads/downloaded_tracks_screen.dart';
 import 'package:esketit_music_app/ui/player/system_player_favorite_synchronizer.dart';
 import 'package:esketit_music_app/ui/player/track_preference_synchronizer.dart';
+import 'package:esketit_music_app/ui/privacy_policy/privacy_policy_gate.dart';
 import 'package:esketit_music_app/ui/playlists/shareable_playlist_details_screen.dart';
 import 'package:esketit_music_app/ui/theme/album_cover_color_scheme_seed_builder.dart';
 import 'package:esketit_music_app/ui/tracks/track_route_screen.dart';
 import 'package:esketit_music_app/ui/tracks/track_routes.dart';
 import 'package:esketit_music_app/unassigned_layer/http_file.dart';
 import 'package:esketit_music_app/use_case/player/bloc/player_bloc.dart';
+import 'package:esketit_music_app/use_case/privacy_policy/privacy_policy_consent.dart';
 import 'package:esketit_music_app/use_case/settings/app_locale.dart';
 import 'package:esketit_music_app/use_case/settings/app_theme_mode.dart';
 import 'package:esketit_music_app/use_case/settings/bloc/settings_bloc.dart';
@@ -59,11 +61,20 @@ class EsketitApp extends StatelessWidget {
                   localizationsDelegates:
                       AppLocalizations.localizationsDelegates,
                   supportedLocales: AppLocalizations.supportedLocales,
-                  builder: (context, child) => TrackPreferenceSynchronizer(
-                    child: SystemPlayerFavoriteSynchronizer(
-                      child: child ?? const SizedBox.shrink(),
-                    ),
-                  ),
+                  builder: (context, child) {
+                    final navigator = child ?? const SizedBox.shrink();
+                    final consent = context.read<PrivacyPolicyConsent?>();
+                    final content = consent == null
+                        ? navigator
+                        : PrivacyPolicyGate(
+                            navigatorKey: navigatorKey,
+                            child: navigator,
+                          );
+
+                    return TrackPreferenceSynchronizer(
+                      child: SystemPlayerFavoriteSynchronizer(child: content),
+                    );
+                  },
                   theme: ThemeData(
                     colorSchemeSeed: colorSchemeSeed,
                     useMaterial3: true,
