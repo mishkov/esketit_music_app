@@ -3,6 +3,9 @@ import 'dart:js_interop';
 import 'dart:js_interop_unsafe';
 
 import 'package:esketit_music_app/domain/track.dart';
+import 'package:esketit_music_app/esketit_rest_api/privacy_policy/privacy_policy_media_client.dart';
+import 'package:esketit_music_app/unassigned_layer/remote_media_object_url.dart';
+import 'package:esketit_music_app/use_case/privacy_policy/privacy_policy_consent.dart';
 import 'package:esketit_music_app/unassigned_layer/http_file.dart';
 import 'package:esketit_music_app/use_case/player/audio_player.dart';
 import 'package:esketit_music_app/use_case/player/playback_repeat_mode.dart';
@@ -20,6 +23,10 @@ class HtmlAudioElementAudioPlayer implements AudioPlayer {
 
   final HTMLAudioElement _audioElement;
   final Uri? _baseUri;
+  final PrivacyPolicyMediaClient? _mediaClient;
+  void Function()? _ensureQueueCurrent;
+  String? _audioObjectUrl;
+  String? _artworkObjectUrl;
   final StreamController<bool> _isPlayingController =
       StreamController<bool>.broadcast();
   final StreamController<Track?> _currentTrackController =
@@ -41,9 +48,13 @@ class HtmlAudioElementAudioPlayer implements AudioPlayer {
   Timer? _positionTimer;
   int _loadGeneration = 0;
 
-  HtmlAudioElementAudioPlayer({HTMLAudioElement? audioElement, Uri? baseUri})
-    : _audioElement = audioElement ?? HTMLAudioElement(),
-      _baseUri = baseUri {
+  HtmlAudioElementAudioPlayer({
+    HTMLAudioElement? audioElement,
+    Uri? baseUri,
+    PrivacyPolicyMediaClient? mediaClient,
+  }) : _audioElement = audioElement ?? HTMLAudioElement(),
+       _baseUri = baseUri,
+       _mediaClient = mediaClient {
     _audioElement.preload = 'auto';
     _bindAudioElementEvents();
     _configureMediaSessionActions();
@@ -91,6 +102,7 @@ class HtmlAudioElementAudioPlayer implements AudioPlayer {
       throw RangeError.index(initialIndex, tracks, 'initialIndex');
     }
 
+    _ensureQueueCurrent = _mediaClient?.captureScope();
     _queue = List<Track>.unmodifiable(tracks);
     _currentIndex = initialIndex;
     _emitCurrentTrack();
@@ -154,6 +166,7 @@ class HtmlAudioElementAudioPlayer implements AudioPlayer {
 
   @override
   Future<void> dispose() async {
+    _loadGeneration++;
     _positionTimer?.cancel();
     for (final subscription in _subscriptions) {
       await subscription.cancel();
@@ -261,7 +274,11 @@ class HtmlAudioElementAudioPlayer implements AudioPlayer {
       ..add(
         _audioElement.onEnded.listen((_) {
           _stopPositionTimer();
-          unawaited(_playNextAfterCurrentEnds());
+          unawaited(
+            _playNextAfterCurrentEnds().onError<PrivacyPolicyScopeChanged>(
+              (_, _) {},
+            ),
+          );
         }),
       )
       ..add(
@@ -340,10 +357,24 @@ class HtmlAudioElementAudioPlayer implements AudioPlayer {
     _clearAudioSource();
 
     final uri = _resolveTrackUri(_extractTrackPath(track));
-    _audioElement.src = uri.toString();
+    final mediaClient = _mediaClient;
+    if (mediaClient != null) {
+      final media = await mediaClient.load(
+        uri,
+        ensureSourceCurrent: _ensureQueueCurrent,
+      );
+      if (generation != _loadGeneration) return;
+      _ensureQueueCurrent?.call();
+      _audioObjectUrl = createRemoteMediaObjectUrl(media);
+    }
+    _audioElement.src = _audioObjectUrl ?? uri.toString();
     _audioElement.preload = 'auto';
     _audioElement.load();
-    _updateMediaSessionMetadata(track);
+    final artwork = _extractImageUri(track);
+    _updateMediaSessionMetadata(track, mediaClient == null ? artwork : null);
+    if (mediaClient != null && artwork != null) {
+      unawaited(_loadArtwork(track, artwork, generation, mediaClient));
+    }
 
     await _waitForMetadata(generation, uri);
     _emitDuration();
@@ -395,6 +426,7 @@ class HtmlAudioElementAudioPlayer implements AudioPlayer {
   }
 
   Future<void> _play() async {
+    _ensureQueueCurrent?.call();
     if (_currentTrack == null) {
       return;
     }
@@ -423,6 +455,12 @@ class HtmlAudioElementAudioPlayer implements AudioPlayer {
     _audioElement.pause();
     _audioElement.removeAttribute('src');
     _audioElement.load();
+    final audioObjectUrl = _audioObjectUrl;
+    final artworkObjectUrl = _artworkObjectUrl;
+    if (audioObjectUrl != null) URL.revokeObjectURL(audioObjectUrl);
+    if (artworkObjectUrl != null) URL.revokeObjectURL(artworkObjectUrl);
+    _audioObjectUrl = null;
+    _artworkObjectUrl = null;
   }
 
   void _startPositionTimer() {
@@ -632,8 +670,27 @@ class HtmlAudioElementAudioPlayer implements AudioPlayer {
     }
   }
 
-  void _updateMediaSessionMetadata(Track track) {
-    final imageUri = _extractImageUri(track);
+  Future<void> _loadArtwork(
+    Track track,
+    Uri artwork,
+    int generation,
+    PrivacyPolicyMediaClient client,
+  ) async {
+    try {
+      final image = await client.load(
+        artwork,
+        ensureSourceCurrent: _ensureQueueCurrent,
+      );
+      if (generation != _loadGeneration) return;
+      final url = createRemoteMediaObjectUrl(image);
+      _artworkObjectUrl = url;
+      _updateMediaSessionMetadata(track, Uri.parse(url));
+    } catch (_) {
+      // Playback remains available if artwork cannot be loaded.
+    }
+  }
+
+  void _updateMediaSessionMetadata(Track track, Uri? imageUri) {
     final artist = track.authors
         .map((author) => author.currentName)
         .where((name) => name.isNotEmpty)

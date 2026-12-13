@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:esketit_music_app/esketit_rest_api/http_client.dart';
 import 'package:esketit_music_app/esketit_rest_api/http_response.dart';
+import 'package:esketit_music_app/esketit_rest_api/streamed_http_response.dart';
 import 'package:http/http.dart' as http;
 
 class HttpPackageHttpClient implements HttpClient {
@@ -85,6 +86,27 @@ class HttpPackageHttpClient implements HttpClient {
     return HttpResponse(
       statusCode: response.statusCode,
       response: response.body,
+    );
+  }
+
+  Future<StreamedHttpResponse> open(
+    Uri uri, {
+    required Map<String, String> headers,
+    required bool followRedirects,
+    required bool head,
+  }) async {
+    final request = http.Request(head ? 'HEAD' : 'GET', uri)
+      ..headers.addAll(headers)
+      ..followRedirects = followRedirects;
+    final response = await _client.send(request);
+
+    return StreamedHttpResponse(
+      statusCode: response.statusCode,
+      headers: {
+        for (final entry in response.headers.entries)
+          entry.key.toLowerCase(): entry.value,
+      },
+      stream: response.stream,
     );
   }
 

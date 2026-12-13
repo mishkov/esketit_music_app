@@ -7,7 +7,11 @@ import 'package:esketit_music_app/ui/theme/album_cover_color_scheme_seed_builder
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-typedef ConnectedApp = ({Widget content, Future<void> Function() close});
+typedef ConnectedApp = ({
+  Widget content,
+  VoidCallback stopRequests,
+  Future<void> Function() close,
+});
 
 class ConnectedServer {
   const ConnectedServer({required this.apiUri, required this.connect});
@@ -65,6 +69,7 @@ class _IosServerAppState extends State<IosServerApp> {
 
   Future<void> _open(Uri server) async {
     final previousApp = _app;
+    previousApp?.stopRequests();
     setState(() {
       _app = null;
       _opening = true;

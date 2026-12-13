@@ -1,4 +1,11 @@
 {
+  "legalTitle": "Legal",
+  "privacyPolicyTitle": "Privacy Policy",
+  "privacyPolicyAgree": "Agree",
+  "privacyPolicyContact": "Contact",
+  "privacyPolicyRetry": "Try again",
+  "privacyPolicyCheckFailed": "Could not load this server’s privacy policy. Try again to continue.",
+  "privacyPolicyAgreementFailed": "Could not record your agreement. Try again.",
   "@@locale": "en",
   "appTitle": "Esketit Music",
   "catalogTitle": "Catalog",

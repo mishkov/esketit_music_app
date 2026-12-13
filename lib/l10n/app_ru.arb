@@ -1,4 +1,11 @@
 {
+  "legalTitle": "Правовая информация",
+  "privacyPolicyTitle": "Политика конфиденциальности",
+  "privacyPolicyAgree": "Согласиться",
+  "privacyPolicyContact": "Связаться",
+  "privacyPolicyRetry": "Повторить",
+  "privacyPolicyCheckFailed": "Не удалось загрузить политику конфиденциальности сервера. Повторите попытку, чтобы продолжить.",
+  "privacyPolicyAgreementFailed": "Не удалось сохранить согласие. Повторите попытку.",
   "@@locale": "ru",
   "appTitle": "Эщкере Музыка",
   "catalogTitle": "Каталог",

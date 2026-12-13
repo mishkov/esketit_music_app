@@ -9,6 +9,29 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get legalTitle => 'Legal';
+
+  @override
+  String get privacyPolicyTitle => 'Privacy Policy';
+
+  @override
+  String get privacyPolicyAgree => 'Agree';
+
+  @override
+  String get privacyPolicyContact => 'Contact';
+
+  @override
+  String get privacyPolicyRetry => 'Try again';
+
+  @override
+  String get privacyPolicyCheckFailed =>
+      'Could not load this server’s privacy policy. Try again to continue.';
+
+  @override
+  String get privacyPolicyAgreementFailed =>
+      'Could not record your agreement. Try again.';
+
+  @override
   String get appTitle => 'Esketit Music';
 
   @override

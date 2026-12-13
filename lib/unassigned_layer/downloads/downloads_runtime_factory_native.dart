@@ -1,3 +1,5 @@
+import 'package:esketit_music_app/esketit_rest_api/privacy_policy/privacy_policy_media_client.dart';
+import 'package:esketit_music_app/use_case/privacy_policy/privacy_policy_consent.dart';
 import 'dart:io';
 
 import 'package:esketit_music_app/errors/error_reporter/error_reporter.dart';
@@ -11,6 +13,8 @@ import 'package:path_provider/path_provider.dart';
 Future<DownloadsRuntime?> createDownloadsRuntime({
   required ErrorReporter errorReporter,
   String? serverIdentifier,
+  PrivacyPolicyConsent? consent,
+  PrivacyPolicyMediaClient? mediaClient,
 }) async {
   if (!Platform.isAndroid && !Platform.isIOS) {
     return null;
@@ -37,6 +41,8 @@ Future<DownloadsRuntime?> createDownloadsRuntime({
     transfer: BackgroundDownloadTransfer(
       errorReporter: errorReporter,
       serverIdentifier: serverIdentifier,
+      consent: consent,
+      mediaClient: mediaClient,
     ),
     alertNotifications: FlutterLocalDownloadAlertNotifications(
       errorReporter: errorReporter,

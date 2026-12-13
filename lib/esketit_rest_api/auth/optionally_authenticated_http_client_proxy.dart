@@ -7,11 +7,13 @@ class OptionallyAuthenticatedHttpClientProxy implements HttpClient {
   const OptionallyAuthenticatedHttpClientProxy({
     required HttpClient httpClient,
     required AuthSessionRefresher sessionRefresher,
+    this.fallbackToGuest = true,
   }) : _httpClient = httpClient,
        _sessionRefresher = sessionRefresher;
 
   final HttpClient _httpClient;
   final AuthSessionRefresher _sessionRefresher;
+  final bool fallbackToGuest;
 
   @override
   Future<HttpResponse> get(String path, {Map<String, String>? headers}) {
@@ -92,12 +94,14 @@ class OptionallyAuthenticatedHttpClientProxy implements HttpClient {
       forceRefresh: true,
     );
     if (refreshedSession == null) {
-      return send(headers);
+      return fallbackToGuest ? send(headers) : response;
     }
+
+    if (refreshedSession.user.id != session.user.id) return response;
 
     response = await send(_authorizationHeaders(refreshedSession, headers));
     if (response.statusCode == 401) {
-      return send(headers);
+      return fallbackToGuest ? send(headers) : response;
     }
 
     return response;

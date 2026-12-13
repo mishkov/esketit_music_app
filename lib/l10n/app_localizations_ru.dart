@@ -9,6 +9,29 @@ class AppLocalizationsRu extends AppLocalizations {
   AppLocalizationsRu([String locale = 'ru']) : super(locale);
 
   @override
+  String get legalTitle => 'Правовая информация';
+
+  @override
+  String get privacyPolicyTitle => 'Политика конфиденциальности';
+
+  @override
+  String get privacyPolicyAgree => 'Согласиться';
+
+  @override
+  String get privacyPolicyContact => 'Связаться';
+
+  @override
+  String get privacyPolicyRetry => 'Повторить';
+
+  @override
+  String get privacyPolicyCheckFailed =>
+      'Не удалось загрузить политику конфиденциальности сервера. Повторите попытку, чтобы продолжить.';
+
+  @override
+  String get privacyPolicyAgreementFailed =>
+      'Не удалось сохранить согласие. Повторите попытку.';
+
+  @override
   String get appTitle => 'Эщкере Музыка';
 
   @override

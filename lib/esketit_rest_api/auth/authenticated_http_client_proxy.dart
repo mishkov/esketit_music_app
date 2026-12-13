@@ -8,11 +8,13 @@ class AuthenticatedHttpClientProxy implements HttpClient {
   const AuthenticatedHttpClientProxy({
     required HttpClient httpClient,
     required AuthSessionRefresher sessionRefresher,
+    this.throwOnForbidden = true,
   }) : _httpClient = httpClient,
        _sessionRefresher = sessionRefresher;
 
   final HttpClient _httpClient;
   final AuthSessionRefresher _sessionRefresher;
+  final bool throwOnForbidden;
 
   @override
   Future<HttpResponse> get(String path, {Map<String, String>? headers}) {
@@ -89,7 +91,8 @@ class AuthenticatedHttpClientProxy implements HttpClient {
       final refreshedSession = await _sessionRefresher.refreshSession(
         forceRefresh: true,
       );
-      if (refreshedSession == null) {
+      if (refreshedSession == null ||
+          refreshedSession.user.id != session.user.id) {
         throw UnauthorizedAppError(path: path, responseBody: response.response);
       }
 
@@ -108,14 +111,14 @@ class AuthenticatedHttpClientProxy implements HttpClient {
     return {...?headers, 'Authorization': 'Bearer ${session.accessToken}'};
   }
 
-  static void _throwIfUnauthorizedOrForbidden(
+  void _throwIfUnauthorizedOrForbidden(
     HttpResponse response, {
     required String path,
   }) {
     if (response.statusCode == 401) {
       throw UnauthorizedAppError(path: path, responseBody: response.response);
     }
-    if (response.statusCode == 403) {
+    if (throwOnForbidden && response.statusCode == 403) {
       throw ForbiddenAppError(path: path, responseBody: response.response);
     }
   }

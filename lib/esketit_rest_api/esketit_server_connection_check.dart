@@ -1,17 +1,17 @@
-import 'dart:convert';
-
 import 'http_client.dart';
+import 'privacy_policy/esketit_rest_api_privacy_policy_repository.dart';
 
-Future<void> verifyEsketitServer(HttpClient httpClient) async {
-  final response = await httpClient.get('/albums?page=1&pageSize=1');
-  if (response.statusCode != 200) {
-    throw const FormatException('Unexpected catalog status');
-  }
+Future<void> verifyEsketitServer(HttpClient httpClient, Uri server) async {
+  final response = await httpClient.get('/privacy-policy');
   final body = response.response;
-  final data = body is String ? jsonDecode(body) : body;
-  if (data is! Map<String, dynamic> ||
-      data['items'] is! List ||
-      data['totalPages'] is! num) {
-    throw const FormatException('Unexpected catalog response');
+  if (response.statusCode == 503 &&
+      body is String &&
+      body.trim() == 'no active privacy policy is available') {
+    // The consent gate handles retry when a verified server has no policy.
+    return;
   }
+  if (response.statusCode != 200) {
+    throw const FormatException('Unexpected privacy policy status');
+  }
+  parsePrivacyPolicy(body, baseUri: server);
 }

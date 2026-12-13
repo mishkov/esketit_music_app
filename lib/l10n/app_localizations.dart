@@ -98,6 +98,48 @@ abstract class AppLocalizations {
     Locale('ru'),
   ];
 
+  /// No description provided for @legalTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Legal'**
+  String get legalTitle;
+
+  /// No description provided for @privacyPolicyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy Policy'**
+  String get privacyPolicyTitle;
+
+  /// No description provided for @privacyPolicyAgree.
+  ///
+  /// In en, this message translates to:
+  /// **'Agree'**
+  String get privacyPolicyAgree;
+
+  /// No description provided for @privacyPolicyContact.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact'**
+  String get privacyPolicyContact;
+
+  /// No description provided for @privacyPolicyRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get privacyPolicyRetry;
+
+  /// No description provided for @privacyPolicyCheckFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load this server’s privacy policy. Try again to continue.'**
+  String get privacyPolicyCheckFailed;
+
+  /// No description provided for @privacyPolicyAgreementFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not record your agreement. Try again.'**
+  String get privacyPolicyAgreementFailed;
+
   /// No description provided for @appTitle.
   ///
   /// In en, this message translates to:

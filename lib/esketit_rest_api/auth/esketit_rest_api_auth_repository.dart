@@ -17,6 +17,7 @@ class EsketitRestApiAuthRepository implements AuthRepository {
   factory EsketitRestApiAuthRepository({
     required HttpClient unauthenticatedHttpClient,
     required HttpClient authenticatedHttpClient,
+    HttpClient? registrationHttpClient,
     required AuthSessionStorage sessionStorage,
     required ErrorReporter errorReporter,
   }) {
@@ -25,6 +26,7 @@ class EsketitRestApiAuthRepository implements AuthRepository {
     return EsketitRestApiAuthRepository._(
       unauthenticatedHttpClient,
       authenticatedHttpClient,
+      registrationHttpClient ?? unauthenticatedHttpClient,
       diagnostics,
       AuthSessionPersistence(storage: sessionStorage, diagnostics: diagnostics),
     );
@@ -33,18 +35,22 @@ class EsketitRestApiAuthRepository implements AuthRepository {
   EsketitRestApiAuthRepository._(
     this._unauthenticatedHttpClient,
     this._authenticatedHttpClient,
+    this._registrationHttpClient,
     this._diagnostics,
     this._persistence,
   );
 
   final HttpClient _unauthenticatedHttpClient;
   final HttpClient _authenticatedHttpClient;
+  final HttpClient _registrationHttpClient;
   final AuthDiagnostics _diagnostics;
   final AuthSessionPersistence _persistence;
   Future<AuthSession?>? _refreshOperation;
   Future<AuthSession?>? _restoreOperation;
   int _generation = 0;
   int _authenticationRevision = 0;
+
+  Stream<int?> get accountChanges => _persistence.accountChanges;
 
   @override
   Stream<AuthSession?> get sessionChanges => _persistence.changes;
@@ -146,21 +152,28 @@ class EsketitRestApiAuthRepository implements AuthRepository {
     required String email,
     required String password,
   }) {
-    return _authenticate('sign_up', '/auth/register', email, password);
+    return _authenticate(
+      'sign_up',
+      '/auth/register',
+      email,
+      password,
+      client: _registrationHttpClient,
+    );
   }
 
   Future<AuthSession> _authenticate(
     String operation,
     String path,
     String email,
-    String password,
-  ) async {
+    String password, {
+    HttpClient? client,
+  }) async {
     final authenticationRevision = ++_authenticationRevision;
     try {
       final response = await _request(
         operation,
         path,
-        () => _unauthenticatedHttpClient.post(
+        () => (client ?? _unauthenticatedHttpClient).post(
           path,
           body: {'email': email, 'password': password},
         ),

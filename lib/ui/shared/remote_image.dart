@@ -3,7 +3,10 @@ import 'package:esketit_music_app/domain/file/local_file.dart';
 import 'package:esketit_music_app/ui/shared/fallback_image.dart';
 import 'package:esketit_music_app/ui/shared/local_image.dart';
 import 'package:esketit_music_app/unassigned_layer/http_file.dart';
+import 'package:esketit_music_app/ui/shared/remote_media_image_provider.dart';
+import 'package:esketit_music_app/use_case/privacy_policy/remote_media.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 class RemoteImage extends StatelessWidget {
   const RemoteImage({
@@ -35,6 +38,16 @@ class RemoteImage extends StatelessWidget {
     if (source.isLocal) {
       return buildLocalImage(
         path: source.value,
+        fit: fit,
+        errorBuilder: errorBuilder,
+      );
+    }
+
+    final loader = context.read<RemoteMediaLoader?>();
+    final uri = Uri.tryParse(source.value);
+    if (loader != null && uri != null) {
+      return Image(
+        image: RemoteMediaImageProvider(uri, loader),
         fit: fit,
         errorBuilder: errorBuilder,
       );
