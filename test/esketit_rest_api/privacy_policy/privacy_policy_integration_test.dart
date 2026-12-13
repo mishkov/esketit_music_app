@@ -111,8 +111,9 @@ void main() {
 
             return _json(200, testAuthResponse());
           case '/api/privacy-policy':
-            if (authorization == 'Bearer secret-old-access')
+            if (authorization == 'Bearer secret-old-access') {
               return http.Response('', 401);
+            }
             expect(authorization, 'Bearer secret-new-access');
 
             return _policy(version: version, accepted: accepted);
@@ -267,8 +268,9 @@ void main() {
           request.headers[privacyPolicyVersionHeader.toLowerCase()],
           isNull,
         );
-        if (request.url.path == '/api/privacy-policy')
+        if (request.url.path == '/api/privacy-policy') {
           return _policy(accepted: true);
+        }
 
         return http.Response(
           'image',

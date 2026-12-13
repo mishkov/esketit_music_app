@@ -45,11 +45,12 @@ class LegalScreen extends StatelessWidget {
       return;
     }
     final policy = consent.state.policy;
-    if (policy != null)
+    if (policy != null) {
       await openPrivacyPolicyLink(
         context,
         policy.publicUri,
         useCurrentBrowserTab: true,
       );
+    }
   }
 }

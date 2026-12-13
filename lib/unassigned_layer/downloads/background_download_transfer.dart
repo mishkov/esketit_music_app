@@ -182,8 +182,9 @@ class BackgroundDownloadTransfer implements DownloadTransfer {
     final consent = _consent;
     final mediaClient = _mediaClient;
     final pluginTask = _toPluginTask(task);
-    if (consent == null || mediaClient == null)
+    if (consent == null || mediaClient == null) {
       return _client.enqueue(pluginTask);
+    }
 
     try {
       return await consent.run((access) async {
@@ -255,8 +256,9 @@ class BackgroundDownloadTransfer implements DownloadTransfer {
       for (final task in await _client.getActiveTasks()) {
         if (_disposed || _checkedOwner != owner) return;
         final taskOwner = _fromPluginTask(task).metadata[_ownerKey];
-        if (taskOwner != null && taskOwner != owner)
+        if (taskOwner != null && taskOwner != owner) {
           await _client.cancel(task.taskId);
+        }
       }
     } catch (_) {
       await _addBreadcrumb(
@@ -532,8 +534,9 @@ class BackgroundDownloadTransfer implements DownloadTransfer {
         task,
         retry: true,
         refreshSession: refreshSession,
-      ))
+      )) {
         return;
+      }
     } catch (_) {
       await _addBreadcrumb('Download could not be replayed');
     }

@@ -236,8 +236,9 @@ final class PrivacyPolicyConsent extends Cubit<PrivacyPolicyState> {
     required bool Function(Result) requiresAcceptance,
     Future<void> Function(Result)? discard,
   }) {
-    if (_stopped)
+    if (_stopped) {
       return Future<Result>.error(const PrivacyPolicyScopeChanged());
+    }
 
     final scope = _scope;
     final result = Completer<Result>();

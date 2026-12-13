@@ -42,8 +42,9 @@ class _AgentSessionHostState extends State<AgentSessionHost> {
   void _openPending() {
     final identifier = _pendingConversation;
     final consent = context.read<PrivacyPolicyConsent?>();
-    if (consent != null && consent.state.status != PrivacyPolicyStatus.ready)
+    if (consent != null && consent.state.status != PrivacyPolicyStatus.ready) {
       return;
+    }
     if (identifier == null ||
         !context.read<AgentInboxBloc>().state.canUseAgent) {
       return;

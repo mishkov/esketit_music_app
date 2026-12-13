@@ -74,8 +74,9 @@ final class EsketitRestApiPrivacyPolicyRepository {
   }
 
   static void _ensureAccount(AuthSession? session, int accountIdentifier) {
-    if (session?.user.id != accountIdentifier)
+    if (session?.user.id != accountIdentifier) {
       throw const PrivacyPolicyScopeChanged();
+    }
   }
 
   static Map<String, String> _bearer(AuthSession session) => {

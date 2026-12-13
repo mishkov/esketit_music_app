@@ -390,8 +390,9 @@ class JustAudioAudioPlayer implements AudioPlayer {
         await _audioPlayer.pause();
       }
     } catch (error, stackTrace) {
-      if (error is! PrivacyPolicyScopeChanged)
+      if (error is! PrivacyPolicyScopeChanged) {
         Zone.current.handleUncaughtError(error, stackTrace);
+      }
     }
   }
 
