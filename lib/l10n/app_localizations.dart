@@ -1478,6 +1478,12 @@ abstract class AppLocalizations {
   /// **'Lyrics'**
   String get trackScreenLyricsSectionTitle;
 
+  /// No description provided for @trackScreenSimilarTracksTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Similar tracks'**
+  String get trackScreenSimilarTracksTitle;
+
   /// No description provided for @trackScreenLyricsNotAvailable.
   ///
   /// In en, this message translates to:

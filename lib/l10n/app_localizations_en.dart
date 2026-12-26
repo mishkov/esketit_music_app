@@ -825,6 +825,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get trackScreenLyricsSectionTitle => 'Lyrics';
 
   @override
+  String get trackScreenSimilarTracksTitle => 'Similar tracks';
+
+  @override
   String get trackScreenLyricsNotAvailable =>
       'Lyrics are not available for this track.';
 

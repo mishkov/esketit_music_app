@@ -24,6 +24,11 @@ void main() {
             'audioFilePath': 'track.mp3',
             'coverImagePath': 'cover.jpg',
             'authorIds': [7],
+            'genres': [
+              {'label': 'Electronic---Ambient', 'score': 0.9},
+              {'label': 'Jazz'},
+              {'label': ''},
+            ],
             'isFavorite': false,
             'isDisliked': true,
             'isAvailable': true,
@@ -44,7 +49,86 @@ void main() {
     expect(track?.trackNumber, 10);
     expect(track?.authors.single.currentName, 'Artist Name');
     expect(track?.isDisliked, isTrue);
+    expect(track?.genres, ['Electronic / Ambient', 'Jazz']);
   });
+
+  test('loads similar tracks in the order returned by the server', () async {
+    final httpClient = _FakeHttpClient(
+      responses: {
+        '/tracks/123/similar': const HttpResponse(
+          statusCode: 200,
+          response: [
+            {
+              'id': 44,
+              'name': 'Closest track',
+              'authorIds': [7],
+              'audioFilePath': 'track.mp3',
+              'coverImagePath': 'cover.jpg',
+              'genres': [
+                {'label': 'Electronic'},
+              ],
+              'similarityScore': 0.95,
+            },
+            {'id': 12, 'name': 'Second track', 'similarityScore': 0.87},
+          ],
+        ),
+        '/authors': const HttpResponse(
+          statusCode: 200,
+          response: [
+            {'id': 7, 'currentName': 'Artist Name'},
+          ],
+        ),
+      },
+    );
+    final storage = EsketitRestApiTracksStorage(
+      httpClient: httpClient,
+      baseUri: Uri.parse('http://localhost:8080/api/'),
+    );
+
+    final tracks = await storage.getSimilarTracks(trackId: 123);
+
+    expect(httpClient.requestedPaths, ['/tracks/123/similar', '/authors']);
+    expect(tracks.map((track) => track.id), [44, 12]);
+    expect(tracks.first.authors.single.currentName, 'Artist Name');
+    expect(tracks.first.genres, ['Electronic']);
+    expect(tracks.last.genres, isEmpty);
+    expect(
+      (tracks.first.file as HttpFile).uri,
+      Uri.parse('http://localhost:8080/api/songs/track.mp3'),
+    );
+  });
+
+  test('skips the author request when there are no matches', () async {
+    final httpClient = _FakeHttpClient(
+      responses: {
+        '/tracks/123/similar': const HttpResponse(
+          statusCode: 200,
+          response: [],
+        ),
+      },
+    );
+    final storage = EsketitRestApiTracksStorage(
+      httpClient: httpClient,
+      baseUri: Uri.parse('http://localhost:8080/api/'),
+    );
+
+    expect(await storage.getSimilarTracks(trackId: 123), isEmpty);
+    expect(httpClient.requestedPaths, ['/tracks/123/similar']);
+  });
+
+  test(
+    'returns no matches when the similar tracks endpoint returns 404',
+    () async {
+      final httpClient = _FakeHttpClient(responses: {});
+      final storage = EsketitRestApiTracksStorage(
+        httpClient: httpClient,
+        baseUri: Uri.parse('http://localhost:8080/api/'),
+      );
+
+      expect(await storage.getSimilarTracks(trackId: 123), isEmpty);
+      expect(httpClient.requestedPaths, ['/tracks/123/similar']);
+    },
+  );
 
   test('returns null when a directly requested track does not exist', () async {
     final httpClient = _FakeHttpClient(
@@ -195,6 +279,7 @@ void main() {
 
     expect(track.name, 'Track name');
     expect(track.isDisliked, isTrue);
+    expect(track.genres, isEmpty);
     expect(track.authors.single.currentName, 'Artist Name');
     expect(
       track.authors.single.primaryPhotoUrl,

@@ -849,6 +849,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get trackScreenLyricsSectionTitle => 'Текст песни';
 
   @override
+  String get trackScreenSimilarTracksTitle => 'Похожие треки';
+
+  @override
   String get trackScreenLyricsNotAvailable =>
       'Для этого трека текст песни недоступен.';
 

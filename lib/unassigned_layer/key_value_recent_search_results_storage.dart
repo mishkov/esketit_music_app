@@ -191,6 +191,7 @@ class KeyValueRecentSearchResultsStorage implements RecentSearchResultsStorage {
       'trackNumber': track.trackNumber,
       'name': track.name,
       'authors': track.authors.map(_authorToJson).toList(growable: false),
+      'genres': track.genres,
       'additionalInfo': track.addionalInfo
           .map(_trackInfoToJson)
           .whereType<Map<String, Object?>>()
@@ -209,6 +210,7 @@ class KeyValueRecentSearchResultsStorage implements RecentSearchResultsStorage {
     final name = json['name'];
     final file = _fileFromJson(_mapFrom(json['file']));
     final image = _fileFromJson(_mapFrom(json['image']));
+    final genres = json['genres'];
     if (id == null ||
         id <= 0 ||
         name is! String ||
@@ -225,6 +227,9 @@ class KeyValueRecentSearchResultsStorage implements RecentSearchResultsStorage {
       authors: _mapListFrom(
         json['authors'],
       ).map(_authorFromJson).whereType<Author>().toList(growable: false),
+      genres: genres is List
+          ? List.unmodifiable(genres.whereType<String>())
+          : const [],
       addionalInfo: _trackInfoListFrom(json['additionalInfo']),
       file: file,
       image: image,

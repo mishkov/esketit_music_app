@@ -366,6 +366,7 @@
   "trackScreenNextTrackTooltip": "Следующий трек",
   "trackScreenNoTrackSelectedMessage": "Сейчас ни один трек не выбран.",
   "trackScreenLyricsSectionTitle": "Текст песни",
+  "trackScreenSimilarTracksTitle": "Похожие треки",
   "trackScreenLyricsNotAvailable": "Для этого трека текст песни недоступен.",
   "trackScreenLyricsLoadFailed": "Не удалось загрузить текст песни.",
   "trackLyricsScreenTitle": "Текст песни",

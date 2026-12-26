@@ -366,6 +366,7 @@
   "trackScreenNextTrackTooltip": "Next track",
   "trackScreenNoTrackSelectedMessage": "No track is currently selected.",
   "trackScreenLyricsSectionTitle": "Lyrics",
+  "trackScreenSimilarTracksTitle": "Similar tracks",
   "trackScreenLyricsNotAvailable": "Lyrics are not available for this track.",
   "trackScreenLyricsLoadFailed": "Failed to load lyrics.",
   "trackLyricsScreenTitle": "Lyrics",
