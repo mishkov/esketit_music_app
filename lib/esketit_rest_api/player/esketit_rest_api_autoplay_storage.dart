@@ -8,6 +8,7 @@ import 'package:esketit_music_app/errors/http_app_error.dart';
 import 'package:esketit_music_app/esketit_rest_api/esketit_rest_api_url_resolver.dart';
 import 'package:esketit_music_app/esketit_rest_api/http_client.dart';
 import 'package:esketit_music_app/esketit_rest_api/http_response.dart';
+import 'package:esketit_music_app/esketit_rest_api/tracks/track_genres_parser.dart';
 import 'package:esketit_music_app/unassigned_layer/http_file.dart';
 import 'package:esketit_music_app/use_case/player/autoplay_storage.dart';
 
@@ -96,6 +97,7 @@ class EsketitRestApiAutoplayStorage implements AutoplayStorage {
               : null),
       name: (item['name'] as String?) ?? '',
       authors: authorItems.isNotEmpty ? authorItems : fallbackAuthors,
+      genres: parseTrackGenres(item['genres']),
       addionalInfo: _parseAdditionalInfo(item['additionalInfo']),
       file: HttpFile(
         uri: _resolveSongUri((item['audioFilePath'] as String?) ?? ''),

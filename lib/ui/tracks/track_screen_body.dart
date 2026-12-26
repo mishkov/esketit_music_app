@@ -2,6 +2,7 @@ import 'dart:ui' as ui;
 
 import 'package:esketit_music_app/domain/track.dart';
 import 'package:esketit_music_app/ui/shared/remote_image.dart';
+import 'package:esketit_music_app/ui/tracks/track_genre_section.dart';
 import 'package:esketit_music_app/ui/tracks/track_lyrics_section.dart';
 import 'package:esketit_music_app/ui/tracks/track_playback_panel.dart';
 import 'package:flutter/material.dart';
@@ -75,7 +76,7 @@ class TrackScreenBody extends StatelessWidget {
       child: LayoutBuilder(
         builder: (context, constraints) {
           final isWide = constraints.maxWidth >= _wideLayoutBreakpoint;
-          final playbackAndLyrics = Column(
+          final trackDetails = Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               TrackPlaybackPanel(track: track),
@@ -84,6 +85,8 @@ class TrackScreenBody extends StatelessWidget {
                 trackId: track.id,
                 maxHeight: isWide ? 440 : 300,
               ),
+              if (track.genres.isNotEmpty)
+                TrackGenreSection(key: ValueKey(track.id), track: track),
             ],
           );
           final content = isWide
@@ -92,7 +95,7 @@ class TrackScreenBody extends StatelessWidget {
                   children: [
                     Expanded(child: framedArtwork),
                     const SizedBox(width: 36),
-                    Expanded(child: playbackAndLyrics),
+                    Expanded(child: trackDetails),
                   ],
                 )
               : Column(
@@ -105,7 +108,7 @@ class TrackScreenBody extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 26),
-                    playbackAndLyrics,
+                    trackDetails,
                   ],
                 );
 

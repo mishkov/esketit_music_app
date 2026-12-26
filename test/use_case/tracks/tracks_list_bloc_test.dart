@@ -122,6 +122,10 @@ class _FakeTracksStorage implements TracksStorage {
   Future<Track?> getTrack({required int trackId}) async => null;
 
   @override
+  Future<List<Track>> getSimilarTracks({required int trackId}) async =>
+      const [];
+
+  @override
   Future<PaginatedTracks> getTracks({
     required int page,
     required int pageSize,

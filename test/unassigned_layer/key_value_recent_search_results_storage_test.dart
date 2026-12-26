@@ -95,6 +95,7 @@ List<CatalogSearchResultItem> _allResultTypes() {
     albumId: album.id,
     name: 'Track',
     authors: [author],
+    genres: const ['Electronic / Ambient'],
     addionalInfo: [TextTrackInfo(title: 'About', text: 'Track info')],
     file: HttpFile(uri: Uri.parse('https://example.com/track.mp3')),
     image: HttpFile(uri: Uri.parse('https://example.com/track.jpg')),

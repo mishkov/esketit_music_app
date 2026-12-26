@@ -9,6 +9,7 @@ class Track extends Equatable {
   final int? trackNumber;
   final String name;
   final List<Author> authors;
+  final List<String> genres;
   final AbstractFile file;
   final AbstractFile image;
   final bool isFavorite;
@@ -33,6 +34,7 @@ class Track extends Equatable {
     this.albumId,
     this.trackNumber,
     this.createdAt,
+    this.genres = const [],
   });
 
   Track copyWith({
@@ -41,6 +43,7 @@ class Track extends Equatable {
     int? trackNumber,
     String? name,
     List<Author>? authors,
+    List<String>? genres,
     AbstractFile? file,
     AbstractFile? image,
     List<TrackInfo>? addionalInfo,
@@ -55,6 +58,7 @@ class Track extends Equatable {
       trackNumber: trackNumber ?? this.trackNumber,
       name: name ?? this.name,
       authors: authors ?? this.authors,
+      genres: genres ?? this.genres,
       addionalInfo: addionalInfo ?? this.addionalInfo,
       file: file ?? this.file,
       image: image ?? this.image,
@@ -72,6 +76,7 @@ class Track extends Equatable {
     trackNumber,
     name,
     authors,
+    genres,
     file,
     addionalInfo,
     image,

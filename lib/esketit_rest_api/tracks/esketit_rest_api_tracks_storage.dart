@@ -9,6 +9,7 @@ import 'package:esketit_music_app/errors/http_app_error.dart';
 import 'package:esketit_music_app/esketit_rest_api/esketit_rest_api_url_resolver.dart';
 import 'package:esketit_music_app/esketit_rest_api/http_client.dart';
 import 'package:esketit_music_app/esketit_rest_api/http_response.dart';
+import 'package:esketit_music_app/esketit_rest_api/tracks/track_genres_parser.dart';
 import 'package:esketit_music_app/unassigned_layer/http_file.dart';
 import 'package:esketit_music_app/use_case/tracks/tracks_storage.dart';
 
@@ -55,6 +56,31 @@ class EsketitRestApiTracksStorage implements TracksStorage {
     }
 
     return track;
+  }
+
+  @override
+  Future<List<Track>> getSimilarTracks({required int trackId}) async {
+    final path = '/tracks/$trackId/similar';
+    final response = await _httpClient.get(path);
+    if (response.statusCode == 404) {
+      return const [];
+    }
+    _throwIfNotSuccess(response, path);
+
+    final items = _coerceJson(response.response);
+    if (items is! List) {
+      throw AppError(
+        'Expected /tracks/{id}/similar response to be a JSON list',
+      );
+    }
+    if (items.isEmpty) {
+      return const [];
+    }
+
+    final authorsResponse = await _httpClient.get('/authors');
+    _throwIfNotSuccess(authorsResponse, '/authors');
+
+    return _parseTracks(items, _parseAuthorsById(authorsResponse.response));
   }
 
   @override
@@ -233,6 +259,7 @@ class EsketitRestApiTracksStorage implements TracksStorage {
                   : null),
           name: name,
           authors: authors.isNotEmpty ? authors : fallbackAuthors,
+          genres: parseTrackGenres(item['genres']),
           addionalInfo: _parseAdditionalInfo(item['additionalInfo']),
           file: HttpFile(uri: _resolveSongUri(audioFilePath)),
           image: HttpFile(uri: _resolveAlbumCoverUri(albumImagePath)),
